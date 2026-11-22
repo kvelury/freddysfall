@@ -51,6 +51,7 @@ Nobody has played this yet. `?dev=1&room=12`, then F2 for Tongue Lash, double ju
 - [ ] **The lift and the exit.** Past the column, drop onto the lift, ride up, and jump to the exit ledge. Is the jump from the lift's top fair?
 - [ ] **Into 19 and across the cross.** Hang from the ceiling across the turning cross and drop onto the lift. Do the spiked leading edges read, and is the timing fair?
 - [ ] **The bar.** From the pillar, wait for the bar's safe half and land on it; then hang under the spiked shelf and stick to the right wall's safe band.
+- [ ] **Room 19 heart and changes.** The bar now turns anticlockwise (is the safe underside still fair to land on?); the left wall beside the ferry's end (rows 52–58) is plain wall, no spikes; ride the right lift to the top and jump to the heart in the top-right corner (`r19_health`): one full jump from the lift's highest point reaches it, and it adds a health pip.
 - [ ] **The ferry and the column.** Ride the ferry left into the column: you are scraped off into the spikes. Break it (hang under the low spiked shelf and lash it, or climb onto it twice), then ride through to the exit ledge.
 
 ## Room 12: emitted platforms, a spinner and lash up
