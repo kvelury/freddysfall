@@ -51,8 +51,9 @@ The user draws rooms on graph paper, numbers each one, and shares a photo. The s
    - every rounding, as a list ("lower platform rounded 1 cell left")
    - anything you could not read in the drawing and what you assumed
    - that reachability is **not checked**: the solver is optional and the user playtests
-5. **Let the user try it.** Run `tools/check.sh` (tests, the world loads, web export), then they play it locally: `tools/serve.sh`, then `http://localhost:8060/?dev=1&room=<id>` (isolated: it never touches the save). Do not play it yourself or record video unless asked. Revise the geometry on their feedback.
-6. **Commit only after the user approves.** One room per commit, on a branch. Run the solver (`tools/render.sh --solve <id>`, `tools/validate.sh`) only if the user asks; if it reports an unreachable jump, nudging a platform at most 2 cells is fine, anything bigger is a question for the user.
+5. **Refresh the level images.** Run `tools/level_images.sh` (seconds, geometry only) so `docs/level-images/` has the new or changed room's PNG and an updated `world.png`. Commit them with the room.
+6. **Let the user try it.** Run `tools/check.sh` (tests, the world loads, web export), then they play it locally: `tools/serve.sh`, then `http://localhost:8060/?dev=1&room=<id>` (isolated: it never touches the save). Do not play it yourself or record video unless asked. Revise the geometry on their feedback.
+7. **Commit only after the user approves.** One room per commit (its room file, `world.json` entry and refreshed `docs/level-images/`), on a branch. Run the solver (`tools/render.sh --solve <id>`, `tools/validate.sh`) only if the user asks; if it reports an unreachable jump, nudging a platform at most 2 cells is fine, anything bigger is a question for the user.
 
 ## What to draw (for the user)
 
@@ -67,6 +68,7 @@ The user draws rooms on graph paper, numbers each one, and shares a photo. The s
 ## Working on the repo
 
 - Work on a branch and open a pull request. Do not push to `main`.
+- Whenever a room is created, edited or removed (`data/rooms/`, `data/world.json`), run `tools/level_images.sh` and commit the refreshed `docs/level-images/` in the same pull request, so the user can always open the current picture of each room and the world map.
 - Run `tools/check.sh` before opening one. The solver is not part of it (see "The solver is optional").
 - When behavior changes, update `docs/design/game-design.md` in the same pull request, so it stays true.
 - **Imprint is a legacy dev-tools feature, not a core mechanic.** The core mechanics are movement and attack (jumps, Tongue Lash, Tongue Climb). Do not build rooms, puzzles or power-ups on Imprint, and a new feature need not model it: the solver does not, and the room parser refuses a pickup or 3TM that gives it. Where the dev-tools Imprint is touched, it keeps its rule (never replaced or refreshed by another click; see "The Imprint rule" under Guardrails in the design doc).
