@@ -71,7 +71,7 @@ func _snapping() -> void:
 
 
 func _pictures() -> void:
-	var counts := {"spikes_up": 34, "spikes_down": 34, "spikes_left": 34, "spikes_right": 34, "token": 32, "flying_token": 72, "slot": 16, "hud_heart": 27, "hud_heart_empty": 14, "hud_heart_half": 16, "hud_token": 5, "pip": 63}
+	var counts := {"spikes_up": 34, "spikes_down": 34, "spikes_left": 34, "spikes_right": 34, "token": 32, "flying_token": 72, "slot": 16, "hud_heart": 32, "hud_heart_empty": 16, "hud_heart_half": 16, "hud_token": 5, "pip": 70}
 	check(PixelShapes.SHAPES.size() == counts.size(), "every shape that was a polygon has a picture")
 	for name in counts:
 		var shape: Dictionary = PixelShapes.SHAPES[name]
@@ -96,12 +96,40 @@ func _pictures() -> void:
 	var mirrored := true
 	for row: String in pip:
 		mirrored = mirrored and row.reverse() == row
-	check(mirrored and (pip[0] as String).length() == 11, "the room's health pip is an 11 wide heart that mirrors left to right")
+	check(mirrored and (pip[0] as String).length() == 12, "the room's health pip is a 12 wide heart that mirrors left to right")
+	_half_heart()
 	var up: Array = PixelShapes.SHAPES["spikes_up"]["rows"]
 	var down: Array = PixelShapes.SHAPES["spikes_down"]["rows"]
 	var up_flipped := up.duplicate()
 	up_flipped.reverse()
 	check(up_flipped == down, "spikes pointing down are spikes pointing up, upside down")
+
+
+## A half heart is exactly half: the HUD's hearts mirror, and the red of a half
+## one is the left half of the inside of the outline.
+func _half_heart() -> void:
+	var full: Array = PixelShapes.SHAPES["hud_heart"]["rows"]
+	var outline: Array = PixelShapes.SHAPES["hud_heart_empty"]["rows"]
+	var half: Array = PixelShapes.SHAPES["hud_heart_half"]["rows"]
+	var mirrored := true
+	for rows: Array in [full, outline]:
+		for row: String in rows:
+			mirrored = mirrored and row.reverse() == row
+	check(mirrored, "the HUD's hearts mirror left to right")
+	var inside := 0
+	var red := 0
+	var right := 0
+	for y in full.size():
+		var width: int = (full[y] as String).length()
+		for x in width:
+			if half[y][x] == "#" and x * 2 >= width:
+				right += 1
+			if full[y][x] != "#" or outline[y][x] == "#":
+				continue
+			inside += 1
+			if half[y][x] == "#":
+				red += 1
+	check(red * 2 == inside and right == 0, "a half heart is red on exactly half the inside, all on the left (%d of %d, %d right of the middle)" % [red, inside, right])
 
 
 func _body() -> void:

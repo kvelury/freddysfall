@@ -105,32 +105,32 @@ const SHAPES := {
 		],
 	},
 	# A health pip lying in a room: the heart at 1.5 times the HUD's size,
-	# centred on the anchor, so it matches the flying token's width.
+	# centred on the anchor.
 	"pip": {
-		"offset": Vector2i(-5, -4),
+		"offset": Vector2i(-6, -4),
 		"rows": [
-			".###...###.",
-			"#####.#####",
-			"###########",
-			"###########",
-			".#########.",
-			"..#######..",
-			"...#####...",
-			"....###....",
-			".....#.....",
+			".###....###.",
+			"#####..#####",
+			"############",
+			"############",
+			".##########.",
+			"..########..",
+			"...######...",
+			"....####....",
+			".....##.....",
 		],
 	},
 	# The HUD's hearts (UI units, top-left at the anchor): a full one and the
-	# same outline hollow.
+	# same outline hollow. An even width, so a half heart is exactly half.
 	"hud_heart": {
 		"offset": Vector2i(0, 0),
 		"rows": [
-			".##.##.",
-			"#######",
-			"#######",
-			".#####.",
-			"..###..",
-			"...#...",
+			".##..##.",
+			"########",
+			"########",
+			".######.",
+			"..####..",
+			"...##...",
 		],
 	},
 	# The red left half of a half heart, drawn between the black heart and its
@@ -138,23 +138,23 @@ const SHAPES := {
 	"hud_heart_half": {
 		"offset": Vector2i(0, 0),
 		"rows": [
-			".##....",
-			"####...",
-			"####...",
-			".###...",
-			"..##...",
-			"...#...",
+			".##.....",
+			"####....",
+			"####....",
+			".###....",
+			"..##....",
+			"...#....",
 		],
 	},
 	"hud_heart_empty": {
 		"offset": Vector2i(0, 0),
 		"rows": [
-			".##.##.",
-			"#..#..#",
-			"#.....#",
-			".#...#.",
-			"..#.#..",
-			"...#...",
+			".##..##.",
+			"#..##..#",
+			"#......#",
+			".#....#.",
+			"..#..#..",
+			"...##...",
 		],
 	},
 	# A held token in the HUD: a small solid 3x3 diamond, centred on the anchor.
