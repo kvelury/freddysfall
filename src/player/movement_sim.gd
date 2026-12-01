@@ -42,6 +42,10 @@ const STEP_DOWN := 4.0
 ## A turning block that overlaps a body by less than this does not push it: the
 ## pixels it is drawn on are up to a pixel off the exact block.
 const PUSH_SKIN := 0.75
+## A block the body overlaps by no more than this along y is one it stands on
+## (or bumps its head on), never a wall: float rounding in a carry can leave
+## its feet this far inside a moving platform's top.
+const CONTACT_SKIN := 0.01
 
 
 ## What a body carries from one tick to the next.
@@ -680,12 +684,12 @@ static func _resolve(s: State, rects: Array, extra: Array, delta: float) -> void
 	pos.x += vel.x * delta
 	for rect in rects:
 		var block: Rect2 = rect
-		if _overlaps(pos, HALF, block):
+		if _overlaps(pos, HALF, block) and not _grazes_y(pos, block):
 			pos.x = _stop_x(pos.x, vel.x, block)
 			vel.x = 0.0
 	for rect in extra:
 		var block: Rect2 = rect
-		if _overlaps(pos, HALF, block):
+		if _overlaps(pos, HALF, block) and not _grazes_y(pos, block):
 			pos.x = _stop_x(pos.x, vel.x, block)
 			vel.x = 0.0
 	pos.y += vel.y * delta
@@ -709,6 +713,12 @@ static func _resolve(s: State, rects: Array, extra: Array, delta: float) -> void
 			vel.y = 0.0
 	s.position = pos
 	s.velocity = vel
+
+
+## Whether a body at `pos` that overlaps `block` only just does so along y
+## (`CONTACT_SKIN`): it is on top of it or under it, not in its side.
+static func _grazes_y(pos: Vector2, block: Rect2) -> bool:
+	return pos.y + HALF.y - block.position.y <= CONTACT_SKIN or block.end.y - (pos.y - HALF.y) <= CONTACT_SKIN
 
 
 ## Where a body moving at `vx` that overlaps `block` stops along x.
