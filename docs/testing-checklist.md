@@ -267,7 +267,7 @@ Nobody has played these yet. Use `tools/build_web.sh`, `tools/serve.sh` and `?ne
 - [ ] **Room s1 on a new game.** The door in the right wall is blocked and the machine stands open, a split sphere on the middle platform. Jump up to the platform: as soon as you are in front of it you hop into the middle, it closes and spins, a "Game saved" line shows, the blocks shatter, and you are popped out on the far side, in about 1.2 s. Check the hop, the spin and the pop read well, the time feels right, and the close horizontal lines read as a shaded ball and not like a door's halo.
 - [ ] **Entering from the other side.** Leave by the door, come back in, and enter the zone from the right end of the platform: you pop out on the left.
 - [ ] **Once per visit.** After a save, walking back and forth in front of the machine does nothing, and the sphere stays closed. Leave s1 and come back: it is open again and works once more.
-- [ ] **Dying in room 5.** On your last heart you come back in s1 inside the closed sphere, which spins as it does for a save, then opens and pops you out to the right, with no "Game Saved" text and the door open, after the Game Over screen below. The whole route to room 5 is walked again.
+- [ ] **Dying in room 5.** On your last half heart you come back in s1 inside the closed sphere, which spins as it does for a save, then opens and pops you out to the right, with no "Game Saved" text and the door open, after the Game Over screen below. The whole route to room 5 is walked again.
 - [ ] **Reload** (a plain reload, not `?new-game=1`) after getting as far as room 5 or past the 3TM: you start inside the machine in s1 (it opens and pops you out to the right) with Imprint and the tokens you had, and rooms you took things in still have them gone.
 - [ ] **An old save.** If you have a save from before this change, a plain reload carries it over: you start in s1 with the door open.
 - [ ] **F4, `s`, `1`, Enter** warps to s1 when dev tools are available, and `?room=s1` starts there with the door blocked.
@@ -282,7 +282,7 @@ Nobody has played these yet. `?room=7` starts on room 7’s safe landing beside 
 - [ ] **Jumping off it while it moves.** `inherit_platform_velocity` is off (it was on for one build, while lash up shared the jump key), so a jump or a step off the end keeps only your own speed: a jump straight up goes straight up and the platform goes on without you. Is it easy to land back on it, and to hop between the strip and the platform? Set it to true in `src/player/movement.tres` to compare (it was tried on and turned off).
 - [ ] **Getting off.** Step off its left end onto the clear floor as it gets back. With a 0.2 s wait this needs you to be at its left end when it arrives. Too tight? Try a longer `pause=` in `data/rooms/7.txt`.
 - [ ] **Its speed.** Try other `speed=` values in `data/rooms/7.txt` (it is 75 px/s now; the user first asked for a 1.5 s trip, 133 px/s).
-- [ ] **Dying.** Fall off into the spikes: on your last heart you go back to your save room (s2 if you saved there). Coming back, the platform has started over, waiting at the left.
+- [ ] **Dying.** Fall off into the spikes: on your last half heart you go back to your save room (s2 if you saved there). Coming back, the platform has started over, waiting at the left.
 
 ## Respawn
 
@@ -377,7 +377,7 @@ Room 7's title card and its 3TM, gamepad and keyboard aiming, touch input, sound
 Nobody has played these yet. Start a normal game (`http://localhost:8060`) for Game Saved, since test sessions hide it. For Game Over use `?dev=1&room=5`, or walk to room 5's spikes.
 
 - [ ] **Game Saved.** Walk into the sphere in s1: "Game Saved" fades in at the middle of the screen as it closes, holds a moment and fades out, without stopping the spin. Is it readable over the platforms and the sphere? Does it feel too big or too small?
-- [ ] **Game Over.** Touch room 5's spikes on your last heart (the heart blinks out first): after the shatter the screen fades to black, "GAME OVER" and "Press any key to continue" come up. Does the fade feel too slow? Any letter, Space, an arrow or Esc continues after a moment; a mouse click and F2/F3 do not.
+- [ ] **Game Over.** Touch room 5's spikes on your last half heart (the heart blinks out first): after the shatter the screen fades to black, "GAME OVER" and "Press any key to continue" come up. Does the fade feel too slow? Any letter, Space, an arrow or Esc continues after a moment; a mouse click and F2/F3 do not.
 - [ ] **The keys.** Enter, Space, W, Up, Escape and a left click go on, as on the new power screen (Escape does not also open the pause menu); other keys do nothing. Mashing in the first moments does not skip it.
 - [ ] **Coming back.** The save room fades in from black, the sphere spins and pops you out to the right. The HUD hearts are refilled.
 - [ ] **With a spare heart.** Set two hearts in F2 and die: no screen, back on the safe floor with one. Die again: the screen.

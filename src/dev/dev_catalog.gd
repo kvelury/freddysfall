@@ -191,7 +191,8 @@ static func reconcile(saved: Dictionary) -> Dictionary:
 			draft[key] = saved[key]
 	# Loadouts stored before half hearts counted health in whole hearts.
 	var health = draft["health"]
-	if saved.has("health") and not saved.has("health_unit") and (health is int or health is float):
+	# Only a valid old value is doubled: 1.5 hearts must stay refused, not become 3.
+	if saved.has("health") and not saved.has("health_unit") and check_value(health, RESOURCES["health"]).is_empty():
 		draft["health"] = health * Progression.HP_PER_HEART
 	# Loadouts stored before the base heart may have no frame at all.
 	var frame = draft["max_health"]
