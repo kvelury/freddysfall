@@ -212,10 +212,8 @@ func _step_bar(delta: float) -> void:
 	if shown_health > target:
 		for heart in range(floori(float(target) / per), Progression.hearts_for(shown_health)):
 			var key := "p%d" % heart
-			var was := _level(shown_health, heart)
-			if _effects.has(key) and _effects[key]["kind"] == &"blink":
-				was = _effects[key]["was"]
-			_effects[key] = {"kind": &"blink", "left": BLINK_TIME, "was": was}
+			# From what it shows now, so a second loss inside a blink shows its own step.
+			_effects[key] = {"kind": &"blink", "left": BLINK_TIME, "was": _level(shown_health, heart)}
 		shown_health = target
 		_sweep = 0.0
 	elif shown_health < target:
