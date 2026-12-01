@@ -21,15 +21,15 @@ const SLOTS := 2
 const KINDS := ["keyboard", "controller"]
 ## The actions the player can rebind, in the order Settings lists them. The
 ## map's zoom (`FOLLOWS`) is not one of them: it moves with look up and down.
-const ACTIONS := ["move_left", "move_right", "look_up", "look_down", "jump", "lash", "lash_up", "map", "pause"]
+const ACTIONS := ["move_left", "move_right", "look_up", "look_down", "jump", "lash", "climb", "map", "pause"]
 const LABELS := {
 	"move_left": "Move left",
 	"move_right": "Move right",
 	"look_up": "Look up",
 	"look_down": "Look down",
 	"jump": "Jump",
-	"lash": "Tongue lash / climb",
-	"lash_up": "Tongue lash up",
+	"lash": "Tongue lash",
+	"climb": "Tongue climb",
 	"map": "Map (hold)",
 	"pause": "Pause",
 }
@@ -199,6 +199,8 @@ func save() -> bool:
 ## binding that cannot be one, keeps its default.
 func load_file() -> void:
 	_current = _copy(_defaults)
+	# Which action and device came from the file, as "action/kind".
+	var from_file := {}
 	if enabled and FileAccess.file_exists(path):
 		var json := JSON.new()
 		var data: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
@@ -210,7 +212,8 @@ func load_file() -> void:
 						var list := _valid(saved.get(kind), kind)
 						if not list.is_empty():
 							_current[action][kind] = list
-	_resolve_clashes()
+							from_file["%s/%s" % [action, kind]] = true
+	_resolve_clashes(from_file)
 	_apply()
 	bindings_changed.emit()
 
@@ -258,18 +261,27 @@ func _pressed(event: InputEvent) -> InputEvent:
 	return event
 
 
-## A file edited by hand could give one input to two actions, which would make
-## both fire. The action earlier in ACTIONS keeps it and the later one goes back
-## to its default for that device.
-func _resolve_clashes() -> void:
+## A file edited by hand, or saved before an action existed, could give one
+## input to two actions, which would make both fire. The bindings read from the
+## file claim their inputs first, in ACTIONS order (a later one that repeats an
+## earlier one goes back to the default). Actions on their defaults then take
+## those, less any input already taken, so one may be left with none for a
+## device until the player binds it.
+func _resolve_clashes(from_file: Dictionary) -> void:
 	for kind: String in KINDS:
 		var taken := []
+		var rest: Array[String] = []
 		for action: String in ACTIONS:
-			for binding: Dictionary in _current[action][kind]:
-				if binding in taken:
-					_current[action][kind] = (_defaults[action][kind] as Array).duplicate(true)
-					break
-			taken.append_array(_current[action][kind])
+			var list: Array = _current[action][kind]
+			var clash := list.any(func(binding: Dictionary) -> bool: return binding in taken)
+			if from_file.has("%s/%s" % [action, kind]) and not clash:
+				taken.append_array(list)
+			else:
+				rest.append(action)
+		for action in rest:
+			var free: Array = (_defaults[action][kind] as Array).filter(func(binding: Dictionary) -> bool: return not binding in taken)
+			_current[action][kind] = free.duplicate(true)
+			taken.append_array(free)
 
 
 ## Follows the last device used, which decides whether the screens show keys or

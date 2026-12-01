@@ -4,7 +4,7 @@ extends TestCase
 ## straight up out of the top of Freddy's head. It stops at a solid above him,
 ## keeps going when he turns, and shows the looking-up picture with a vertical
 ## pink line from the notch on top. A press with no key held still lashes the
-## way he faces. (Breaking a wall overhead is tested in room 12's play test.)
+## way he faces. `climb` (C) goes up the same way. (Breaking a wall overhead is tested in room 12's play test.)
 
 func _initialize() -> void:
 	watchdog()
@@ -141,22 +141,25 @@ func _play() -> bool:
 	Input.action_release("look_up")
 	Input.action_release("lash")
 	ok = check(upward, "with the real keys, look up (W or Up) and lash (B) lash up") and ok
-	# C (lash_up) goes up whatever else is held: a direction, or a jump.
-	for held: Array in [[], ["move_left"], ["move_right", "jump"]]:
+	# C (climb) with look-up goes up in a jump with a direction held too, and
+	# without look-up it goes the way he faces.
+	state.abilities.tongue_climb = true
+	for held: Array in [["look_up"], ["look_up", "move_left"], ["look_up", "move_right", "jump"], ["move_right"]]:
 		tongue.clear()
 		tongue.cooldown_left = 0.0
 		for i in 3:
 			await physics_frame
 		for action: String in held:
 			Input.action_press(action)
-		Input.action_press("lash_up")
+		Input.action_press("climb")
 		for i in 3:
 			await physics_frame
-		var straight_up: bool = tongue.active and tongue.up
-		Input.action_release("lash_up")
+		var went: bool = tongue.active and tongue.up == held.has("look_up")
+		Input.action_release("climb")
 		for action: String in held:
 			Input.action_release(action)
-		ok = check(straight_up, "C lashes straight up with %s held" % [held]) and ok
+		ok = check(went, "C goes %s with %s held" % ["up" if held.has("look_up") else "sideways", held]) and ok
+	state.abilities.tongue_climb = false
 	tongue.clear()
 	tongue.scripted = true
 	var body := player.get_node("Visual") as PlayerBody
@@ -180,7 +183,7 @@ func _keys() -> bool:
 	var look := _codes("look_up")
 	var lash := _codes("lash")
 	ok = check(jump == [KEY_SPACE] and lash == [KEY_X] and look.has(KEY_W) and look.has(KEY_UP), "Space jumps, X lashes, W and Up look up") and ok
-	ok = check(_codes("lash_up") == [KEY_C], "C lashes up") and ok
+	ok = check(_codes("climb") == [KEY_C] and not InputMap.has_action("lash_up"), "C climbs, and there is no up-only key") and ok
 	ok = check(not InputMap.action_has_event("look_up", _key(KEY_SPACE)) and not InputMap.action_has_event("jump", _key(KEY_UP)), "Space does not look up and Up does not jump") and ok
 	return ok
 

@@ -1,7 +1,7 @@
 extends TestCase
 
 ## Playing with a controller: the stick is digital, the face buttons jump and
-## lash, L1 holds the map, Start pauses, and Select / Back opens the dev tools.
+## lash and climb, L1 holds the map, Start pauses, and Select / Back opens the dev tools.
 ## Events go in through the Input singleton as a pad would send them.
 
 
@@ -37,6 +37,11 @@ func _button(index: int, down: bool) -> void:
 	_send(event)
 
 
+## The right trigger (R2 / RT).
+func _trigger(value: float) -> void:
+	_stick(JOY_AXIS_TRIGGER_RIGHT, value)
+
+
 func _stick(axis: int, value: float) -> void:
 	var event := InputEventJoypadMotion.new()
 	event.device = _pad
@@ -57,6 +62,13 @@ func _actions() -> bool:
 	_button(JOY_BUTTON_RIGHT_SHOULDER, true)
 	ok = check(Input.is_action_pressed("lash"), "R1 lashes too") and ok
 	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	_button(JOY_BUTTON_Y, true)
+	ok = check(Input.is_action_pressed("climb") and not Input.is_action_pressed("lash"), "the top face button climbs and does not lash") and ok
+	_button(JOY_BUTTON_Y, false)
+	_trigger(1.0)
+	ok = check(Input.is_action_pressed("climb") and not Input.is_action_pressed("lash"), "R2 climbs too") and ok
+	_trigger(0.0)
+	ok = check(not Input.is_action_pressed("climb"), "and letting R2 go lets go") and ok
 	_button(JOY_BUTTON_LEFT_SHOULDER, true)
 	ok = check(Input.is_action_pressed("map"), "holding L1 is the map") and ok
 	_button(JOY_BUTTON_LEFT_SHOULDER, false)
@@ -129,7 +141,7 @@ func _dev_button() -> bool:
 ## cancel, whatever the pad's number.
 func _every_button() -> bool:
 	var ok := true
-	var buttons := {"jump": JOY_BUTTON_A, "lash": JOY_BUTTON_X, "map": JOY_BUTTON_LEFT_SHOULDER, "pause": JOY_BUTTON_START, "look_up": JOY_BUTTON_DPAD_UP, "move_left": JOY_BUTTON_DPAD_LEFT}
+	var buttons := {"jump": JOY_BUTTON_A, "lash": JOY_BUTTON_X, "climb": JOY_BUTTON_Y, "map": JOY_BUTTON_LEFT_SHOULDER, "pause": JOY_BUTTON_START, "look_up": JOY_BUTTON_DPAD_UP, "move_left": JOY_BUTTON_DPAD_LEFT}
 	for action: String in buttons:
 		_button(buttons[action], true)
 		ok = check(Input.is_action_pressed(action), "pad %d: %s answers" % [_pad, action]) and ok

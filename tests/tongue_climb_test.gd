@@ -3,7 +3,7 @@ extends TestCase
 ## Tongue Climb. In a small room of its own (tests/fixtures/worlds/climb): a
 ## pillar whose left face is at x = 200, a breakable column at x = 260 and a slab
 ## whose underside is at y = 120. With the power-up off a lash is what it was.
-## With it on, a lash that sticks pulls Freddy to the wall and he hangs there
+## With it on, a `climb` that sticks pulls Freddy to the wall and he hangs there
 ## for the hold time, wiggling in the last part; he can jump off (a ground
 ## jump, with the double jump back), or drop from a ceiling; he can or cannot
 ## stick again at once as the toggle says; a breakable wall takes its hit and is
@@ -59,7 +59,7 @@ func _run() -> void:
 	# Pressed to the wall: the lash hits at once and the tongue still shows, past the face.
 	ab.tongue_climb = true
 	_put(world, Vector2i(19, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	var pressed_body := player.get_node("Visual") as PlayerBody
 	ok = check(tongue.drawn_length() >= tongue.CLIMB_OVERHANG and is_equal_approx(pressed_body.tongue_rect(tongue.drawn_length()).end.x, 200.0 + tongue.CLIMB_OVERHANG), "pressed to the wall, the tongue still ends past the face (length %.1f)" % tongue.drawn_length()) and ok
@@ -68,7 +68,7 @@ func _run() -> void:
 
 	# On: pulled to the wall, hung there with gravity off.
 	_put(world, Vector2i(17, 12))
-	ok = check(tongue.lash(), "a lash is made") and ok
+	ok = check(tongue.lash(false, true), "a lash is made") and ok
 	var got := await until(func() -> bool: return player.hanging(), 60)
 	ok = check(got >= 0 and tongue.phase == CLIMB_PHASE, "a lash that hits the pillar pulls him to it (%d ticks) and the tongue holds" % got) and ok
 	ok = check(absf(player.global_position.x - HANG_X) < 0.01, "he hangs a gap short of the face, at x %.2f (expected %.2f)" % [player.global_position.x, HANG_X]) and ok
@@ -101,12 +101,12 @@ func _run() -> void:
 	# Jump off the wall: a ground jump steered by the keys, the air jump back, and he may stick again at once.
 	ab.climb_land_to_restick = true
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	player.scripted_x = -1.0
 	for i in 5:
 		await physics_frame
-	ok = check(player.facing == 1 and tongue.lash() == false, "stuck, he keeps facing the wall and a lash does nothing") and ok
+	ok = check(player.facing == 1 and tongue.lash(false, true) == false, "stuck, he keeps facing the wall and a climb does nothing") and ok
 	player.scripted_jump_pressed = true
 	await physics_frame
 	ok = check(not player.climbing() and is_equal_approx(player.velocity.y, -player.config.jump_speed), "jump while stuck is a ground jump (%.0f)" % player.velocity.y) and ok
@@ -119,35 +119,35 @@ func _run() -> void:
 	ok = check(is_equal_approx(player.velocity.y, -player.config.air_jump_speed), "and the double jump is back (%.0f)" % player.velocity.y) and ok
 	await until(func() -> bool: return not tongue.active and tongue.cooldown_left <= 0.0, 90)
 	player.facing = 1
-	tongue.lash()
+	tongue.lash(false, true)
 	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "after jumping off he sticks again with no landing, even with Land before re-stick on") and ok
 
 	# Land before re-stick: a drop from the timer needs a landing first; off, it does not.
 	tongue.clear()
 	player.end_climb()
 	_put(world, Vector2i(17, 9))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	await until(func() -> bool: return not player.climbing(), 60)
 	await until(func() -> bool: return not tongue.active and tongue.cooldown_left <= 0.0, 30)
 	ok = check(not player.is_on_floor() and player.climb_locked(), "after the time runs out with the toggle on he is locked while in the air") and ok
-	tongue.lash()
+	tongue.lash(false, true)
 	saw = await _watch(player, tongue)
 	ok = check(not saw["climbed"], "a lash in the air after the drop does not stick") and ok
 	await until(func() -> bool: return player.is_on_floor(), 120)
 	await until(func() -> bool: return tongue.cooldown_left <= 0.0, 30)
 	ok = check(not player.climb_locked(), "landing lifts it") and ok
 	player.facing = 1
-	tongue.lash()
+	tongue.lash(false, true)
 	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "and he sticks again") and ok
 	ab.climb_land_to_restick = false
 	tongue.clear()
 	_put(world, Vector2i(17, 9))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	await until(func() -> bool: return not player.climbing(), 60)
 	await until(func() -> bool: return not tongue.active and tongue.cooldown_left <= 0.0, 30)
-	tongue.lash()
+	tongue.lash(false, true)
 	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "with the toggle off he sticks again at once after a drop") and ok
 
 	# Breakable walls: the hit lands either way; he sticks only if the toggle is on and the wall still stands.
@@ -155,14 +155,14 @@ func _run() -> void:
 	var room: Room = world.current
 	ab.climb_breakable = true
 	_put(world, Vector2i(23, 16))
-	tongue.lash()
+	tongue.lash(false, true)
 	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0 and _damage(room) == 1, "he sticks to a breakable wall, which takes a hit (%d)" % _damage(room)) and ok
 	player.scripted_jump_pressed = true
 	await physics_frame
 	await until(func() -> bool: return player.is_on_floor(), 120)
 	await until(func() -> bool: return not tongue.active and tongue.cooldown_left <= 0.0, 90)
 	player.facing = 1
-	tongue.lash()
+	tongue.lash(false, true)
 	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "the breaking hit sticks too") and ok
 	ok = check(not room.info.broken.has(WALL) and _damage(room) == 2, "and the wall still stands, fully cracked, while he hangs (%d)" % _damage(room)) and ok
 	player.scripted_jump_pressed = true
@@ -172,43 +172,39 @@ func _run() -> void:
 	await until(func() -> bool: return player.is_on_floor(), 120)
 	await until(func() -> bool: return not tongue.active and tongue.cooldown_left <= 0.0, 90)
 
-	# The breaking hit as a tap: no stick, so it breaks at once.
+	# The breaking hit from a plain lash: no hang, so it breaks at once.
 	world._place_in("1")
 	room = world.current
 	player = world.get_node("Player")
 	room.strike_wall(room.wall_at(Rect2(Vector2(262.0, 142.0), Vector2(2, 2))), 2)
-	tongue.scripted_held = false
 	_put(world, Vector2i(23, 16))
 	tongue.lash()
 	await until(func() -> bool: return not tongue.active, 120)
-	ok = check(room.info.broken.has(WALL), "a tap that lands the breaking hit breaks the wall at once") and ok
-	tongue.scripted_held = true
+	ok = check(room.info.broken.has(WALL), "a plain lash that lands the breaking hit breaks the wall at once") and ok
 	world._place_in("1")
 	room = world.current
 	player = world.get_node("Player")
 	ab.climb_breakable = false
 	_put(world, Vector2i(23, 16))
-	tongue.lash()
+	tongue.lash(false, true)
 	saw = await _watch(player, tongue)
 	ok = check(not saw["climbed"] and _damage(room) == 1, "with the toggle off the wall takes the hit and he does not stick") and ok
 	ab.climb_breakable = true
 
-	# With the toggle on, a tap at it is still only a hit: the hold decides whether he sticks.
-	tongue.scripted_held = false
+	# With the toggle on, a plain lash at it is still only a hit: only a climb sticks.
 	var hits := _damage(room)
 	tongue.clear()
 	_put(world, Vector2i(23, 16))
 	tongue.lash()
 	saw = await _watch(player, tongue)
-	ok = check(not saw["climbed"] and _damage(room) != hits, "a tap at a breakable wall hits it and does not climb") and ok
-	tongue.scripted_held = true
+	ok = check(not saw["climbed"] and _damage(room) != hits, "a plain lash at a breakable wall hits it and does not climb") and ok
 	tongue.clear()
 
 	# Ceilings.
 	tongue.clear()
 	_put(world, Vector2i(7, 16))
-	tongue.lash(true)
-	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0 and player.climbing_ceiling(), "an up-lash at the slab hangs him from it") and ok
+	tongue.lash(true, true)
+	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0 and player.climbing_ceiling(), "an up climb at the slab hangs him from it") and ok
 	ok = check(absf(player.global_position.y - (120.0 + 5.0 + MovementSim.CLIMB_GAP)) < 0.01, "a gap under it (y %.2f)" % player.global_position.y) and ok
 	ok = check(is_equal_approx(tongue.drawn_length(), player.global_position.y - 120.0 - 5.0 + tongue.CLIMB_OVERHANG), "the drawn tongue reaches %d px into the slab (length %.1f)" % [int(tongue.CLIMB_OVERHANG), tongue.drawn_length()]) and ok
 	player.scripted_jump_pressed = true
@@ -222,15 +218,15 @@ func _run() -> void:
 	tongue.clear()
 	ab.climb_ceiling = false
 	_put(world, Vector2i(7, 16))
-	tongue.lash(true)
+	tongue.lash(true, true)
 	saw = await _watch(player, tongue)
-	ok = check(not saw["climbed"], "with ceilings off an up-lash is what it was") and ok
+	ok = check(not saw["climbed"], "with ceilings off an up climb is an ordinary lash") and ok
 	ab.climb_ceiling = true
 
 	# Both jumps are kept when he lets go: off a wall a press as the hang runs out is a full jump.
 	tongue.clear()
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	await until(func() -> bool: return not player.climbing(), 60)
 	await physics_frame
@@ -243,7 +239,7 @@ func _run() -> void:
 	# ...but only for the ledge's coyote time (0.1 s); after that it is the air jump.
 	tongue.clear()
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	await until(func() -> bool: return not player.climbing(), 60)
 	await ticks(10)
@@ -255,7 +251,7 @@ func _run() -> void:
 	for how in ["jump", "time"]:
 		tongue.clear()
 		_put(world, Vector2i(12, 5))
-		tongue.lash(true)
+		tongue.lash(true, true)
 		await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60)
 		if how == "jump":
 			var dropped := await _press(player)
@@ -271,7 +267,7 @@ func _run() -> void:
 		ok = check(first == "ground" and second == "air" and third == "none", "dropped from a ceiling by %s: a full jump, the double jump, then nothing (%s, %s, %s)" % [how, first, second, third]) and ok
 	tongue.clear()
 	_put(world, Vector2i(12, 5))
-	tongue.lash(true)
+	tongue.lash(true, true)
 	await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60)
 	await _press(player)
 	await until(func() -> bool: return player.is_on_floor(), 120)
@@ -281,7 +277,7 @@ func _run() -> void:
 	tongue.clear()
 	_put(world, Vector2i(14, 13))
 	world.imprint.platforms.append(ImprintPlatform.new(Rect2(Vector2(170, 130), Vector2(20, 10)), 10.0, false))
-	tongue.lash()
+	tongue.lash(false, true)
 	saw = await _watch(player, tongue)
 	ok = check(not saw["climbed"], "an Imprint platform stops the tongue but is not stuck to") and ok
 	world.imprint.clear(false)
@@ -294,7 +290,7 @@ func _run() -> void:
 	var hold_was := ab.climb_hold
 	ab.climb_hold = 5.0
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	var loadout: Dictionary = DevCatalog.capture(state.to_dict())
 	loadout["abilities"]["tongue_climb"] = false
@@ -309,7 +305,7 @@ func _run() -> void:
 	ab.climb_zip_speed = 100.0
 	tongue.clear()
 	_put(world, Vector2i(16, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.climbing() and not player.hanging(), 60)
 	ok = check(player.climbing() and not player.hanging(), "caught while being pulled") and ok
 	ab.tongue_climb = false
@@ -320,7 +316,7 @@ func _run() -> void:
 	ab.climb_zip_speed = 400.0
 	tongue.clear()
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	ab.tongue_unlocked = false
 	state.abilities_changed.emit()
@@ -329,7 +325,7 @@ func _run() -> void:
 	ab.tongue_unlocked = true
 	tongue.clear()
 	_put(world, Vector2i(12, 5))
-	tongue.lash(true)
+	tongue.lash(true, true)
 	await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60)
 	ab.climb_ceiling = false
 	state.abilities_changed.emit()
@@ -340,7 +336,7 @@ func _run() -> void:
 	ab.climb_ceiling = true
 	tongue.clear()
 	_put(world, Vector2i(23, 16))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	ab.climb_breakable = false
 	state.abilities_changed.emit()
@@ -351,12 +347,12 @@ func _run() -> void:
 
 	# Letting go from outside.
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	tongue.clear()
 	ok = check(not player.climbing() and not tongue.active, "clearing the tongue (room change, death, warp, retry) lets him go") and ok
 
-	ok = await _hold_cases(world, player, tongue, ab) and ok
+	ok = await _climb_button_cases(world, player, tongue, ab) and ok
 	ok = await _hang_while_held_cases(world, player, tongue, ab) and ok
 
 	# A fast pull over spikes still kills him: the whole path is tested, not just where he ends.
@@ -364,7 +360,7 @@ func _run() -> void:
 	ab.climb_zip_speed = 2000.0
 	_put(world, Vector2i(16, 3))
 	var spike_room: Room = world.current
-	tongue.lash()
+	tongue.lash(false, true)
 	var touched := false
 	var end_alone := false
 	for i in 30:
@@ -427,140 +423,130 @@ func _platform_in_the_way() -> bool:
 	return ok
 
 
-## Holding the lash key decides whether a lash that sticks climbs: a tap only
-## lashes, a hold past `climb_press` climbs, and a lash held but not yet long
-## enough waits stuck to the wall for the key to be let go or held on.
-func _hold_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -> bool:
-	var ok := check(ab.climb_press == 0.15, "the lash must be held 0.15 s to climb at the start")
-	ok = check(Abilities.from_dict(ab.to_dict()).climb_press == 0.15 and Abilities.from_dict({"climb_press": -1.0}).climb_press >= 0.0, "it round-trips and is never negative") and ok
-	var room: Room = world.current
+## `lash` only attacks and `climb` is the one that sticks: a climb sticks at
+## once, one that cannot stick is a plain lash, and without Tongue Climb it does
+## nothing.
+func _climb_button_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -> bool:
+	var state: Node = root.get_node("GameState")
 	ab.tongue_climb = true
 	ab.climb_breakable = true
 	ab.climb_ceiling = true
 	ab.climb_land_to_restick = false
+	ab.climb_hang_while_held = true
+	tongue.scripted_held = true
 
-	# A tap is only a lash, even against a wall.
-	tongue.scripted_held = false
-	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	# A plain lash never climbs, however long the key is held.
+	var ok := true
+	for cell: Vector2i in [Vector2i(17, 12), Vector2i(15, 12)]:
+		_put(world, cell)
+		tongue.lash()
+		var seen := await _watch(player, tongue)
+		ok = check(not seen["climbed"], "a held lash at a wall does not climb (from %s)" % cell) and ok
+	_put(world, Vector2i(7, 16))
+	tongue.lash(true)
 	var saw := await _watch(player, tongue)
-	ok = check(not saw["climbed"], "a tap at a near wall does not climb") and ok
+	ok = check(not saw["climbed"], "a held up-lash at the slab does not hang him") and ok
 
-	# Held at a wall too near for the hold to have run out: the tip waits stuck.
-	tongue.scripted_held = true
-	_put(world, Vector2i(17, 12))
-	tongue.lash()
-	ok = check(await until(func() -> bool: return tongue.phase == 1, 30) >= 0, "a held lash at a near wall sticks") and ok
-	ok = check(not player.climbing() and tongue.active, "and waits there, with Freddy still on the floor") and ok
-	await physics_frame
-	ok = check(tongue.phase == 1 and not player.climbing(), "the wait does not run out while X is held") and ok
-	tongue.scripted_held = false
-	saw = await _watch(player, tongue)
-	ok = check(not saw["climbed"], "let go before the hold, the lash returns as a plain lash") and ok
-
-	# Held on past the hold: it climbs from where it stuck.
-	tongue.scripted_held = true
-	_put(world, Vector2i(17, 12))
-	tongue.lash()
-	var got := await until(func() -> bool: return player.hanging(), 60)
-	ok = check(got >= 0 and tongue.phase == CLIMB_PHASE, "held long enough, the waiting lash climbs (%d ticks)" % got) and ok
-	ok = check(absf(player.global_position.x - HANG_X) < 0.01, "and he hangs at the same place (x %.2f)" % player.global_position.x) and ok
-	tongue.clear()
-
-	# Held at a farther wall: the hold is over by the time the tip sticks, so no wait.
+	# A climb sticks the moment the tip strikes, with no wait.
+	_put(world, Vector2i(19, 12))
+	tongue.lash(false, true)
+	ok = check(tongue.phase == CLIMB_PHASE, "pressed to the wall, a climb holds it at once") and ok
 	_put(world, Vector2i(15, 12))
-	tongue.lash()
-	got = await until(func() -> bool: return player.hanging(), 60)
-	ok = check(got >= 0 and tongue.phase == CLIMB_PHASE, "a hold at a far wall climbs") and ok
-	tongue.clear()
-
-	# Once the hold is made, letting go before the tip arrives still climbs.
-	ab.climb_press = 0.05
-	_put(world, Vector2i(17, 12))
-	tongue.lash()
-	for i in 4:
+	tongue.lash(false, true)
+	var stuck := false
+	for i in 60:
 		await physics_frame
-	tongue.scripted_held = false
-	got = await until(func() -> bool: return player.hanging(), 60)
-	ok = check(got >= 0, "held for the hold and then let go, the tip still climbs") and ok
-	tongue.clear()
-	ab.climb_press = 0.15
+		stuck = stuck or tongue.phase == STICK_PHASE
+		if player.hanging():
+			break
+	ok = check(player.hanging() and not stuck, "a climb at a far wall pulls him with no stick first") and ok
 
-	# A waiting up-lash climbs from where the tip stuck, though Freddy falls while it waits.
-	tongue.scripted_held = true
-	ab.climb_press = 0.5
-	_put(world, Vector2i(7, 14))
-	tongue.lash(true)
-	await until(func() -> bool: return tongue.phase == 1, 30)
-	await ticks(2)
-	ab.climb_press = 0.0
-	await physics_frame
-	await until(func() -> bool: return player.hanging(), 60)
-	ok = check(player.climbing_ceiling() and absf(player.global_position.y - (120.0 + 5.0 + MovementSim.CLIMB_GAP)) < 0.01, "and hangs a gap under the slab, not where he had moved to (y %.2f)" % player.global_position.y) and ok
-	tongue.clear()
-	ab.climb_press = 0.15
-	tongue.scripted_held = false
-
-	# A ceiling: a tap does not hang, a hold does.
-	_put(world, Vector2i(7, 16))
-	tongue.lash(true)
+	# A climb that hits nothing is a plain lash.
+	_put(world, Vector2i(17, 12))
+	player.facing = -1
+	tongue.lash(false, true)
 	saw = await _watch(player, tongue)
-	ok = check(not saw["climbed"], "a tap up at the slab does not hang him") and ok
-	tongue.scripted_held = true
+	ok = check(not saw["climbed"], "a climb that misses is a plain lash") and ok
+
+	# The real presses, through the tests' stand-ins.
+	ab.tongue_climb = false
+	_put(world, Vector2i(17, 12))
+	tongue.scripted_climb = true
+	await ticks(3)
+	ok = check(not tongue.active and tongue.buffer_left <= 0.0, "without Tongue Climb the climb button does nothing") and ok
+	tongue.scripted_lash = true
+	tongue.scripted_climb = true
+	await physics_frame
+	ok = check(tongue.active, "and a lash pressed with it is still made") and ok
+	saw = await _watch(player, tongue)
+	ok = check(not saw["climbed"], "as a plain lash") and ok
+	ab.tongue_climb = true
+	_put(world, Vector2i(17, 12))
+	await ticks(5)
+	tongue.scripted_lash = true
+	tongue.scripted_climb = true
+	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "both on one tick: the climb is made") and ok
 	_put(world, Vector2i(7, 16))
-	tongue.lash(true)
-	ok = check(await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60) >= 0, "a hold up at the slab does") and ok
-	tongue.clear()
-	# The real C key (lash_up), held with a direction, hangs him from the slab too;
-	# a tap of it only lashes.
+	await ticks(5)
+	tongue.scripted_up = true
+	tongue.scripted_climb = true
+	ok = check(await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60) >= 0, "look-up and climb hang him from the slab") and ok
+	tongue.scripted_up = false
+
+	# The real keys: C with look-up and a direction held hangs him while it is
+	# held and drops him if it was only tapped; X pressed meanwhile changes nothing.
 	tongue.scripted = false
 	for hold in [false, true]:
 		_put(world, Vector2i(7, 16))
+		await ticks(5)
 		Input.action_press("move_left")
-		Input.action_press("lash_up")
-		var hung := false
+		Input.action_press("look_up")
+		Input.action_press("climb")
+		# The highest he gets: a tapped climb drops him on the tick he arrives.
+		var top := INF
 		for i in 40:
 			await physics_frame
 			if not hold and i == 1:
-				Input.action_release("lash_up")
-			hung = hung or (player.hanging() and player.climbing_ceiling())
-		Input.action_release("lash_up")
+				Input.action_release("climb")
+			top = minf(top, player.global_position.y)
+		var arrived := absf(top - (120.0 + 5.0 + MovementSim.CLIMB_GAP)) < 0.5
+		ok = check(arrived and player.hanging() == hold, "C %s at the slab %s" % ["held" if hold else "tapped", "keeps him hanging" if hold else "pulls him up and drops him"]) and ok
+		if hold:
+			Input.action_press("lash")
+			await ticks(2)
+			Input.action_release("lash")
+			await ticks(10)
+			ok = check(player.hanging(), "pressing and letting go of X while hanging from C does not drop him") and ok
+			Input.action_release("climb")
+			await ticks(3)
+			ok = check(not player.climbing(), "and letting go of C does") and ok
+		Input.action_release("climb")
+		Input.action_release("look_up")
 		Input.action_release("move_left")
-		ok = check(hung == hold, "C %s at the slab %s" % ["held" if hold else "tapped", "hangs him" if hold else "does not hang him"]) and ok
 		tongue.clear()
-		for i in 2:
-			await physics_frame
+		await ticks(2)
 	tongue.scripted = true
 
-	# Zero is what it was: every lash that sticks climbs.
-	ab.climb_press = 0.0
-	tongue.scripted_held = false
-	_put(world, Vector2i(17, 12))
-	tongue.lash()
-	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "with the hold at 0 a tap climbs") and ok
-	tongue.clear()
-	ab.climb_press = 0.15
-
-	# Taking the power-up away while the tip waits sends the tongue home.
-	tongue.scripted_held = true
-	_put(world, Vector2i(17, 12))
-	tongue.lash()
-	await until(func() -> bool: return tongue.phase == 1, 30)
+	# Taking the power away while the climb's tip is still going out, or while the press is kept.
+	ab.climb_zip_speed = 400.0
+	_put(world, Vector2i(15, 12))
+	tongue.lash(false, true)
+	ok = check(tongue.active and tongue.phase == 0, "a climb is on its way out") and ok
+	tongue.scripted_climb = true
+	await physics_frame
+	ok = check(tongue.buffer_left > 0.0, "and a second climb press is kept") and ok
 	ab.tongue_climb = false
-	root.get_node("GameState").abilities_changed.emit()
-	for i in 3:
-		await physics_frame
-	ok = check(tongue.phase != 1 and not player.climbing(), "turning Tongue Climb off while the tip waits sends it home") and ok
+	state.abilities_changed.emit()
+	ok = check(tongue.buffer_left <= 0.0, "turning Tongue Climb off forgets the kept climb") and ok
 	saw = await _watch(player, tongue)
-	ok = check(not saw["climbed"], "and he does not climb") and ok
+	ok = check(not saw["climbed"], "and the one on its way does not climb") and ok
 	ab.tongue_climb = true
-	tongue.scripted_held = true
 	tongue.clear()
 	return ok
 
 
 ## Hang while held (`climb_hang_while_held`): a hang has no timer and lasts as long
-## as the lash key is down; letting go drops him, after the pull if it was coming.
+## as the climb key is down; letting go drops him, after the pull if it was coming.
 func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -> bool:
 	var state: Node = root.get_node("GameState")
 	var ok := check(Abilities.new().climb_hang_while_held, "hang while held is on by default")
@@ -573,7 +559,7 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 
 	# Held: still hanging after four times the hold, never wiggling.
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	var wiggled := false
 	var still := true
@@ -591,7 +577,7 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 	ok = check(await until(func() -> bool: return not tongue.active, 90) >= 0, "and the tongue goes back in") and ok
 	await until(func() -> bool: return tongue.cooldown_left <= 0.0, 60)
 	tongue.scripted_held = true
-	tongue.lash()
+	tongue.lash(false, true)
 	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "he can stick again in the air at once") and ok
 	tongue.clear()
 
@@ -599,7 +585,7 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 	var old_zip := ab.climb_zip_speed
 	ab.climb_zip_speed = 60.0
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.climbing() and not player.hanging(), 60)
 	var wall_x := 200.0 - 5.0 - MovementSim.CLIMB_GAP # where the hang is, from the earlier cases
 	var from_x := player.global_position.x
@@ -614,17 +600,17 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 	ab.climb_zip_speed = old_zip
 	tongue.clear()
 
-	# A tap is still only a lash.
+	# A tap of the climb pulls him in and drops him on arrival.
 	tongue.scripted_held = false
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	var saw := await _watch(player, tongue)
-	ok = check(not saw["climbed"], "a tap does not climb with hang while held on") and ok
+	ok = check(saw["climbed"] and not player.climbing(), "a tapped climb pulls him to the wall and drops him") and ok
 
 	# Jump off while held: the tongue goes in at once.
 	tongue.scripted_held = true
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	player.scripted_jump_pressed = true
 	await physics_frame
@@ -634,11 +620,11 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 
 	# Ceiling hang by an up-lash, held until let go.
 	_put(world, Vector2i(7, 16))
-	tongue.lash(true)
+	tongue.lash(true, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	for i in 120:
 		await physics_frame
-	ok = check(player.climbing_ceiling(), "an up-lash held at a ceiling hangs him until the key is let go") and ok
+	ok = check(player.climbing_ceiling(), "an up climb held at a ceiling hangs him until the key is let go") and ok
 	tongue.scripted_held = false
 	await physics_frame
 	await physics_frame
@@ -648,7 +634,7 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 	# Turned off in the panel mid-hang: he must not stay stuck.
 	tongue.scripted_held = true
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	ab.climb_hang_while_held = false
 	state.abilities_changed.emit()
@@ -660,7 +646,7 @@ func _hang_while_held_cases(world: Node, player: Player, tongue: Node, ab: Abili
 	# Off again: the timed hang is as it was.
 	ab.climb_land_to_restick = false
 	_put(world, Vector2i(17, 12))
-	tongue.lash()
+	tongue.lash(false, true)
 	await until(func() -> bool: return player.hanging(), 60)
 	ok = check(await until(func() -> bool: return not player.climbing(), 90) >= 0, "with the switch off a held hang still runs out") and ok
 	tongue.scripted_held = true

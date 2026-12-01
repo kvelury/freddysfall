@@ -30,13 +30,14 @@ func _controls_data() -> bool:
 	var abilities := Abilities.new()
 	abilities.air_jumps = 1
 	abilities.tongue_unlocked = true
-	ok = check(_ids(Controls.visible_rows(abilities)) == ["move", "jump", "double_jump", "look_up", "look_down", "lash", "lash_walls", "lash_up", "lash_up_key", "map", "map_zoom", "pause"], "owned powers add their rows (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
+	ok = check(_ids(Controls.visible_rows(abilities)) == ["move", "jump", "double_jump", "look_up", "look_down", "lash", "lash_walls", "lash_up", "map", "map_zoom", "pause"], "owned powers add their rows (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
 	abilities.tongue_climb = true
-	ok = check(_ids(Controls.visible_rows(abilities)).has("climb") and Controls.get_row("climb")["label"] == "Hold the button to stick to a wall", "Tongue Climb adds a row that says to hold the button (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
-	ok = check(Upgrades.get_def("tongue_climb").controls == ["climb"] and Upgrades.get_def("tongue_lash").controls == ["lash", "lash_walls", "lash_up_key"], "the popups show those rows (climb; lash, destroy breakable walls and lash up)") and ok
+	ok = check(_ids(Controls.visible_rows(abilities)).has("climb") and _ids(Controls.visible_rows(abilities)).has("climb_up") and Controls.get_row("climb")["label"] == "Stick to a wall (hold to hang)", "Tongue Climb adds its rows, which say to hold the button (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
+	ok = check(Upgrades.get_def("tongue_climb").controls == ["climb", "climb_up"] and Upgrades.get_def("tongue_lash").controls == ["lash", "lash_walls", "lash_up"], "the popups show those rows (climb and climb a ceiling; lash, destroy breakable walls and lash up)") and ok
 	ok = check(Controls.get_row("lash_walls")["label"] == "Destroy breakable walls", "Tongue Lash's popup says it destroys breakable walls") and ok
 	abilities.tongue_climb = false
-	ok = check(Controls.key_groups(Controls.get_row("lash_up_key")) == [["C"]], "C lashes straight up (%s)" % [Controls.key_groups(Controls.get_row("lash_up_key"))]) and ok
+	ok = check(Controls.key_groups(Controls.get_row("climb")) == [["C"]], "C climbs (%s)" % [Controls.key_groups(Controls.get_row("climb"))]) and ok
+	ok = check(Controls.key_groups(Controls.get_row("climb_up")) == [["W", "C"], ["Up", "C"]], "a ceiling hang is W + C / Up + C (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("lash_up")) == [["W", "X"], ["Up", "X"]], "lash up is W + X / Up + X (%s)" % [Controls.key_groups(Controls.get_row("lash_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("jump")) == [["Space"]], "jump is Space") and ok
 	return ok

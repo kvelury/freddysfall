@@ -19,7 +19,7 @@
     "stat": "tongue_unlocked",
     "kind": "unlock",
     "message": "Tongue Lash. Lash your tongue. Destroy breakable walls.",
-    "controls": ["lash", "lash_walls", "lash_up_key"],
+    "controls": ["lash", "lash_walls", "lash_up"],
     "dev": {
       "section": "lash",
       "type": "bool"
@@ -168,8 +168,8 @@
     "name": "Tongue Climb",
     "stat": "tongue_climb",
     "kind": "unlock",
-    "message": "Tongue Climb. Hold the button to stick to a wall.",
-    "controls": ["climb"],
+    "message": "Tongue Climb. Stick to a wall with the climb button and hold it to hang.",
+    "controls": ["climb", "climb_up"],
     "also": {"tongue_length": 100},
     "dev": {
       "section": "climb",
@@ -213,19 +213,6 @@
       "max": 2000,
       "step": 20,
       "unit": "px/s"
-    }
-  },
-  "climb_press": {
-    "name": "Climb press",
-    "stat": "climb_press",
-    "kind": "min",
-    "dev": {
-      "section": "climb",
-      "type": "float",
-      "min": 0,
-      "max": 1,
-      "step": 0.05,
-      "unit": "seconds"
     }
   },
   "climb_breakable": {
