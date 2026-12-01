@@ -24,6 +24,8 @@ func _run() -> void:
 	ok = _parser() and ok
 	ok = _path() and ok
 	ok = _crush() and ok
+	ok = _lift_rider() and ok
+	ok = await _lift_room_19() and ok
 	ok = await _play() and ok
 	ok = await _dying_while_riding() and ok
 	finish("PLATFORM", ok)
@@ -154,6 +156,105 @@ func _crush() -> bool:
 		rode = rode or s.riding == 0
 	ok = check(rode and is_equal_approx(s.position.y + MovementSim.HALF.y, movers.rect(0, 60).position.y), "a body on a rising platform rides it up (feet at %.1f, platform at %.1f)" % [s.position.y + 5.0, movers.rect(0, 60).position.y]) and ok
 	return ok
+
+
+# --- riding a lift ---------------------------------------------------------
+
+
+## A rider walking or jumping on an up-and-down platform stays on it. A lift
+## whose speed is not a whole number of pixels a tick (50 px/s is 0.83) carries
+## the feet a hair inside its top, and that must never read as hitting its side.
+func _lift_rider() -> bool:
+	var ok := true
+	var cfg := load("res://src/player/movement.tres") as MovementConfig
+	var bad: Array[String] = []
+	var cases := 0
+	for dir in [Vector2i.UP, Vector2i.DOWN]:
+		for speed in [40.0, 45.0, 50.0, 70.0, 80.0, 90.0]:
+			for origin in [Vector2(320, 180), Vector2(-2030, 1260), Vector2(640, 540)]:
+				for jump_every in [0, 37, 53]:
+					cases += 1
+					var report := _ride_lift(cfg, dir, speed, origin, jump_every)
+					if report != "":
+						bad.append("%s %s px/s at %s, jump every %d: %s" % [dir, speed, origin, jump_every, report])
+	ok = check(bad.is_empty(), "a rider walking and jumping on a lift is never thrown off it (%d of %d cases failed; %s)" % [bad.size(), cases, bad[0] if not bad.is_empty() else "none"]) and ok
+	# The side of a lift is still a wall: a body walking into it is stopped.
+	var movers := Movers.new([PlatformPath.new("p", Rect2i(10, 16, 4, 1), Vector2i.UP, 3, 50.0, 5.0)] as Array[Mover])
+	var rects: Array[Rect2] = [Rect2(0, 170, 320, 10)]
+	var s := MovementSim.State.new()
+	s.position = Vector2(60, 165)
+	s.grounded = true
+	for tick in 90:
+		MovementSim.step(cfg, s, rects, 1.0, false, false, DT, movers, tick)
+	var side := movers.rect(0, 90)
+	ok = check(is_equal_approx(s.position.x + MovementSim.HALF.x, side.position.x), "the side of a lift still stops a body walking into it (x %.2f, lift %s)" % [s.position.x, side]) and ok
+	return ok
+
+
+## Rides one lift for a full period, steering to stay near its middle and
+## wiggling about it. "" when the rider stays on, else what went wrong.
+func _ride_lift(cfg: MovementConfig, dir: Vector2i, speed: float, origin: Vector2, jump_every: int) -> String:
+	var path := PlatformPath.new("p", Rect2i(7, 10, 6, 1), dir, 8, speed, 0.2)
+	var movers := Movers.new([path] as Array[Mover], origin)
+	var s := MovementSim.State.new()
+	var start := movers.rect(0, 0)
+	s.position = Vector2(start.get_center().x, start.position.y - MovementSim.HALF.y)
+	s.grounded = true
+	s.riding = 0
+	var jumped_at := -100
+	for tick in path.period() + 60:
+		var before := s.position
+		var centre := movers.rect(0, tick).get_center().x
+		var input := 1.0 if (tick / 5) % 2 == 0 else -1.0
+		if s.position.x < centre - 8.0:
+			input = 1.0
+		elif s.position.x > centre + 8.0:
+			input = -1.0
+		var jump := jump_every > 0 and tick % jump_every == 0
+		MovementSim.step(cfg, s, [], input, jump, jump, DT, movers, tick)
+		if jump:
+			jumped_at = tick
+		if absf(s.position.x - before.x) > cfg.run_speed * DT + 0.01:
+			return "tick %d: x went %.3f to %.3f" % [tick, before.x, s.position.x]
+		if s.crushed:
+			return "tick %d: crushed" % tick
+		if s.riding < 0 and tick - jumped_at > 90:
+			return "tick %d: off the lift" % tick
+	return ""
+
+
+## Room 19's own lift (50 px/s) with the real player: walked back and forth on
+## it for a while, the player never leaves it sideways.
+func _lift_room_19() -> bool:
+	var world := (load("res://src/world/world.tscn") as PackedScene).instantiate()
+	world.start_override = "19"
+	root.add_child(world)
+	await process_frame
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	var player: Player = world.get_node("Player")
+	player.scripted = true
+	var room: Room = world.current
+	var lift := -1
+	for i in room.movers.size():
+		if room.movers.paths[room.movers.mover_of(i)].id == "r19_lift":
+			lift = i
+	var found := lift >= 0
+	var snapped := ""
+	if found:
+		var r := room.movers.rect(lift, room.tick)
+		player.place(Vector2(r.get_center().x, r.position.y - MovementSim.HALF.y), room.world_rects())
+		for t in 1200:
+			var centre := room.movers.rect(lift, room.tick).get_center().x
+			var x := player.global_position.x
+			player.scripted_x = 1.0 if x < centre - 15.0 else (-1.0 if x > centre + 15.0 else (1.0 if (t / 6) % 2 == 0 else -1.0))
+			_tick(room, player)
+			if absf(player.global_position.x - x) > 3.0 or player.crushed():
+				snapped = "tick %d: x %.2f to %.2f" % [room.tick, x, player.global_position.x]
+				break
+	world.queue_free()
+	await process_frame
+	var ok := check(found, "room 19 has its lift, r19_lift")
+	return check(snapped == "", "a player walking on room 19's lift stays on it (%s)" % snapped) and ok
 
 
 # --- play ------------------------------------------------------------------
