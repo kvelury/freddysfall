@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## A red heart, 1.5 times the HUD's, bobbing, centred on the bob point, so it
+## A red heart, 1.5 times the HUD's 8 x 6 one, bobbing, centred on the bob point, so it
 ## reads as the heart it becomes.
 func _draw() -> void:
 	if sparkles:

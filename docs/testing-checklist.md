@@ -234,6 +234,7 @@ Nobody has played this yet. `?dev=1&room=7` or any room with spikes.
 - [ ] **A death costs half.** Two full hearts take four deaths to Game Over. The right side of the heart in use blinks out, then the left; the half reads at 1x.
 - [ ] **A pip and a save room.** A pip picked up while a heart is half fills the half and the new heart ends half. A save room fills every heart.
 - [ ] **The switch.** F2, Tokens & hearts: "Half hearts" is on. Off, a death empties the whole heart (a half one too), and the pause line says "whole-heart hits". Retry keeps it, End playtest turns it back on.
+- [ ] **Even-width hearts.** A half heart reads as exactly half, and the room pickup is the wider heart. A pip lands squarely on its heart, and a long row (Max hearts 28 or more) wraps inside the room's walls.
 - [ ] **Old saves.** A save from before this change loads with the same hearts as it had. A named loadout from before it does too.
 
 ## The HUD
@@ -390,7 +391,7 @@ Not played by a person yet. Use `?dev=1&room=7` (F2 "Max hearts" for a long or w
 
 - [ ] **How the bar reads.** Is a black outline (full) against solid black (empty) on the red bar easy to tell apart at a glance? Does a death's blink read, and does the save room's refill?
 - [ ] **A pip landing.** The red bar grows a heart's width, then a white heart settles into a black outline.
-- [ ] **Sizes in a room.** The health pip (11×9) and the token (11×12) look about the same size next to each other. Is the token too big beside a 3TM's openings or the upgrade pickup?
+- [ ] **Sizes in a room.** The health pip (12×9) and the token (11×12) look about the same size next to each other. Is the token too big beside a 3TM's openings or the upgrade pickup?
 
 ## Controller and Settings
 

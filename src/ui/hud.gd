@@ -34,12 +34,12 @@ const ORIGIN := Vector2(14, 14)
 const SHADOW := Color("3a0a0a")
 const SHADOW_OFFSET := 1.0
 ## The rectangle is BAR_HEIGHT tall: one unit of bar above and below the hearts,
-## and PAD of bar at each end. Hearts are 7 x 6, PITCH apart, so n hearts make a
-## rectangle 9n wide.
+## and PAD of bar at each end. Hearts are 8 x 6, PITCH apart, so n hearts make a
+## rectangle 10n wide.
 const PAD := 1.0
 const BAR_HEIGHT := 8.0
-const HEART_SIZE := Vector2(7, 6)
-const PITCH := 9.0
+const HEART_SIZE := Vector2(8, 6)
+const PITCH := 10.0
 ## Token diamonds are 3 x 3, TOKEN_PITCH apart, in a tab flush under the rectangle
 ## and level with its left edge. The tab is TAB_HEIGHT tall (the diamond sits right
 ## under the rectangle, with a unit of bar below it) and TOKEN_PITCH * n + 1 wide
@@ -48,9 +48,10 @@ const TOKEN_SIZE := 3.0
 const TOKEN_PITCH := 4.0
 const TAB_HEIGHT := 4.0
 ## Hearts per row before the rectangle wraps: each further row is its own
-## rectangle under the token row. There is no heart cap, so it never runs off the
-## screen.
-const WRAP := 30
+## rectangle under the token row, so it never runs off the right of the screen.
+## There is no heart cap and the rows are not clamped: 12 rows (324 hearts) fit,
+## and more run off the bottom.
+const WRAP := 27
 ## From one rectangle's top to the next: the bar, the token tab under the first
 ## and a clear unit before the next shadow.
 const ROW_STEP := 14.0
@@ -301,7 +302,7 @@ func _draw_hud() -> void:
 		_draw_flight(flight)
 
 
-## One row's rectangle, `length` units of hearts long (9 for each), under its
+## One row's rectangle, `length` units of hearts long (10 for each), under its
 ## shadow: [shadow, bar] as rects.
 func frame_rects(row: int, length: int) -> Array[Rect2]:
 	var top_left := ORIGIN + Vector2(0, ROW_STEP * row)
@@ -381,4 +382,4 @@ func _draw_flight(flight: Dictionary) -> void:
 		# Drawn with PixelArt directly: Token and HealthPip read this file's colours.
 		PixelArt.draw(_canvas, "token", at, GOLD)
 	else:
-		PixelArt.draw(_canvas, "hud_heart", at + Vector2(-3, -3), RED)
+		PixelArt.draw(_canvas, "hud_heart", at + Vector2(-4, -3), RED)
