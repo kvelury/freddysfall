@@ -89,6 +89,9 @@ func place(world_position: Vector2, rects: Array[Rect2]) -> void:
 	_state.climb_abort = false
 	_state.climb_locked = false
 	_state.spare_jump = false
+	_state.release_jump = false
+	_state.release_jump_full = false
+	_state.climb_carry_x = 0.0
 	_state.released = false
 	_state.left_by_jump = false
 	_was_on_floor = _state.grounded

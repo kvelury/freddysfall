@@ -132,6 +132,9 @@ var _climb := false
 ## Whether the hang now going (or coming) lasts as long as the key is held
 ## (`Abilities.climb_hang_while_held`), fixed when the climb starts.
 var _hang_until_release := false
+## Whether the player has been out of control during this lash and has not since
+## held its key while in control. Letting go of a hang then drops instead of jumping.
+var _release_drops := false
 ## The last line the lash input readout said (the dev tools' Show lash input).
 var last_log := ""
 
@@ -204,6 +207,13 @@ func end() -> void:
 	extension = 0.0
 	_reset_phase()
 	queue_redraw()
+
+
+## A panel or menu is taking the controls: forgets a kept press, and makes a
+## release of the climb that is out a drop, not a jump.
+func interrupt() -> void:
+	drop_buffer()
+	_release_drops = true
 
 
 ## Forgets a press that was being kept.
@@ -397,6 +407,7 @@ func _reset_phase() -> void:
 	_climbable = false
 	_struck_wall = false
 	_hang_until_release = false
+	_release_drops = false
 
 
 ## The tip has stopped going out. If it hit something and the tongue sticks, it
@@ -474,12 +485,18 @@ func _move(delta: float) -> void:
 				# lash is only the cooldown away.
 				end()
 				return
+			var in_control := _lash_allowed()
+			if not in_control:
+				_release_drops = true
+			elif _held_now():
+				_release_drops = false
 			if _hang_until_release and _player.hanging() and not _held_now():
 				# The key is let go (a release during the pull waits until he has
 				# arrived). With Jump on release he jumps on his next step, and the
-				# check above then pulls the tongue in at once. Otherwise he drops,
-				# with coyote time or the spare jump as any drop.
-				if abilities.climb_release_jump:
+				# check above then pulls the tongue in at once. Otherwise, or if the
+				# controls were taken from him, he drops, with coyote time or the
+				# spare jump as any drop.
+				if abilities.climb_release_jump and not _release_drops:
 					_player.jump_off_climb(abilities.climb_release_jump_full)
 					return
 				_player.end_climb()

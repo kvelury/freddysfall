@@ -145,6 +145,7 @@ Nobody has played this yet. `?dev=1&room=13` (or any room with a ceiling), F2, *
 
 - [ ] **Hold and tap V.** Hold V under a ceiling: he hangs. Let go: he bumps up and falls. Tap V: the same, quickly.
 - [ ] **Swinging along.** Hold Right and tap V again and again: does he travel smoothly along the ceiling, and can he stop and turn?
+- [ ] **Edges and panels.** Let go right at a ceiling's edge: he bumps and falls. Hang, open F2 or pause, let go, resume: he drops with no jump.
 - [ ] **Carry off.** Untick Keep sideways speed on ceilings and compare.
 - [ ] **Settings and pad.** Controls lists Tongue climb up and it rebinds; on a controller L2 does it, also in the browser.
 

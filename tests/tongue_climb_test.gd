@@ -356,6 +356,8 @@ func _run() -> void:
 	ok = await _hang_while_held_cases(world, player, tongue, ab) and ok
 	ok = await _release_jump_cases(world, player, tongue, ab) and ok
 	ok = await _climb_up_cases(world, player, tongue, ab) and ok
+	ok = _ceiling_edge_and_cut_pull_cases() and ok
+	ok = await _blocked_release_cases(world, player, tongue, ab) and ok
 
 	# A fast pull over spikes still kills him: the whole path is tested, not just where he ends.
 	tongue.clear()
@@ -783,6 +785,10 @@ func _climb_up_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -
 	s.climb_carry_x = 50.0
 	MovementSim.start_climb(s, [slab], Vector2(150.0, 109.0), Vector2.UP, INF, 400.0, false)
 	ok = check(s.climb_carry_x == 0.0, "a new climb starts with nothing carried") and ok
+	for i in 30:
+		if s.climb == MovementSim.CLIMB_HOLD:
+			break
+		MovementSim.step(cfg, s, [slab], 0.0, false, false, 1.0 / 60.0)
 	s.climb_carry_x = 50.0
 	MovementSim.drop_climb(cfg, s)
 	ok = check(s.velocity == Vector2(50.0, 0.0) and s.climb_carry_x == 0.0, "letting go gives the carried speed back, once") and ok
@@ -917,8 +923,11 @@ func _climb_up_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -
 	player.velocity.x = player.config.run_speed
 	tongue.scripted_climb_up = true
 	await until(func() -> bool: return player.hanging(), 60)
-	_put(world, Vector2i(6, 16))
+	player.jump_off_climb(true)
+	player._state.climb_carry_x = 50.0
+	player.place(world.current.position + Grid.cell_center(Vector2i(6, 16)), world.current.world_rects())
 	ok = check(player.velocity == Vector2.ZERO, "a respawn leaves no speed behind") and ok
+	ok = check(not player._state.release_jump and not player._state.release_jump_full and player._state.climb_carry_x == 0.0, "and no release request or carried speed") and ok
 
 	# Tap, tap, tap with right held: he swings along under the slab.
 	_put(world, Vector2i(4, 16))
@@ -934,6 +943,112 @@ func _climb_up_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -
 		along.append(player.global_position.x)
 	ok = check(along.size() == 3 and along[1] > along[0] + 3.0 and along[2] > along[1] + 3.0, "tapping climb up with right held moves him along the ceiling (x %s)" % [along]) and ok
 	player.scripted_x = 0.0
+	tongue.scripted_held = true
+	tongue.clear()
+	return ok
+
+
+## A release from a ceiling only bumps it, even at its edge, and a ceiling pull
+## that is cut short carries no speed.
+func _ceiling_edge_and_cut_pull_cases() -> bool:
+	var cfg := load("res://src/player/movement.tres") as MovementConfig
+	var slab := Rect2(100.0, 100.0, 100.0, 10.0)
+	var ok := true
+	# 1.5 px of him is under the slab's left edge, at rest or carrying away from it.
+	for carry: float in [0.0, -90.0]:
+		for full: bool in [true, false]:
+			var s := MovementSim.State.new()
+			s.position = Vector2(100.0 - MovementSim.HALF.x + 1.5, 140.0)
+			MovementSim.start_climb(s, [slab], Vector2(s.position.x, 109.0), Vector2.UP, INF, 400.0, false)
+			for i in 30:
+				if s.climb == MovementSim.CLIMB_HOLD:
+					break
+				MovementSim.step(cfg, s, [slab], 0.0, false, false, 1.0 / 60.0)
+			var hung := s.climb == MovementSim.CLIMB_HOLD
+			s.climb_carry_x = carry
+			MovementSim.ask_release_jump(s, full)
+			var top := INF
+			for i in 40:
+				MovementSim.step(cfg, s, [slab], signf(carry), false, false, 1.0 / 60.0)
+				top = minf(top, s.position.y - MovementSim.HALF.y)
+			ok = check(hung and top >= slab.end.y - 0.001, "a release at a ceiling's edge (carry %.0f, full %s) never takes him above its underside (top %.1f)" % [carry, full, top]) and ok
+
+	# A ledge in the way of the pull: he is let go there with no sideways speed.
+	var ledge := Rect2(100.0, 130.0, 3.0, 4.0)
+	var cut := MovementSim.State.new()
+	cut.position = Vector2(106.0, 160.0)
+	MovementSim.start_climb(cut, [slab, ledge], Vector2(106.0, 109.0), Vector2.UP, INF, 400.0, false)
+	cut.climb_carry_x = 90.0
+	var aborted := cut.climb_abort
+	for i in 30:
+		MovementSim.step(cfg, cut, [slab, ledge], 0.0, false, false, 1.0 / 60.0)
+		if cut.released:
+			break
+	ok = check(aborted and cut.released and cut.velocity.x == 0.0, "a ceiling pull cut short carries no speed (%.1f)" % cut.velocity.x) and ok
+	var early := MovementSim.State.new()
+	early.position = Vector2(150.0, 160.0)
+	MovementSim.start_climb(early, [slab], Vector2(150.0, 109.0), Vector2.UP, INF, 60.0, false)
+	early.climb_carry_x = 90.0
+	MovementSim.drop_climb(cfg, early)
+	ok = check(early.velocity.x == 0.0, "nor does a drop before he arrives (%.1f)" % early.velocity.x) and ok
+	return ok
+
+
+## Letting go of climb while the player is not in control drops him; it does not jump.
+func _blocked_release_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -> bool:
+	ab.tongue_climb = true
+	ab.climb_hang_while_held = true
+	ab.climb_release_jump = true
+	var ok := true
+
+	# Let go while a panel is open.
+	tongue.scripted_held = true
+	_put(world, Vector2i(17, 12))
+	await ticks(5)
+	tongue.lash(false, true)
+	await until(func() -> bool: return player.hanging(), 60)
+	world.acquire_modal("dev")
+	await ticks(3)
+	tongue.scripted_held = false
+	world.release_modal("dev")
+	var jumped := false
+	for i in 10:
+		await physics_frame
+		jumped = jumped or player.jumped_off_climb()
+	ok = check(not jumped and not player.climbing(), "letting go while a panel is open drops him with no jump") and ok
+
+	# Still holding after the panel shuts, then letting go to give the controls back (the real key).
+	tongue.scripted = false
+	_put(world, Vector2i(17, 12))
+	await ticks(5)
+	Input.action_press("climb")
+	await until(func() -> bool: return player.hanging(), 60)
+	world.acquire_modal("dev")
+	await ticks(3)
+	world.release_modal("dev")
+	await ticks(5)
+	var kept := player.hanging()
+	Input.action_release("climb")
+	jumped = false
+	for i in 10:
+		await physics_frame
+		jumped = jumped or player.jumped_off_climb()
+	ok = check(kept and not jumped and not player.climbing(), "the release that gives the controls back drops him with no jump") and ok
+	tongue.clear()
+	tongue.scripted = true
+
+	# Back in control and still holding: the next release jumps as usual.
+	tongue.scripted_held = true
+	_put(world, Vector2i(17, 12))
+	await ticks(5)
+	tongue.lash(false, true)
+	await until(func() -> bool: return player.hanging(), 60)
+	world.acquire_modal("dev")
+	await ticks(3)
+	world.release_modal("dev")
+	await ticks(5)
+	tongue.scripted_held = false
+	ok = check(await until(func() -> bool: return player.jumped_off_climb(), 5) >= 0, "held on after a panel, a later release jumps") and ok
 	tongue.scripted_held = true
 	tongue.clear()
 	return ok
