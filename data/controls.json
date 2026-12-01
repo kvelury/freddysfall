@@ -8,7 +8,7 @@
   {"id": "lash_walls", "label": "Destroy breakable walls", "actions": ["lash"], "needs": "tongue_unlocked"},
   {"id": "lash_up", "label": "Lash upward", "actions": ["look_up", "lash"], "combo": true, "needs": "tongue_unlocked"},
   {"id": "climb", "label": "Stick to a wall (hold to hang)", "actions": ["climb"], "needs": "tongue_climb"},
-  {"id": "climb_up", "label": "Hang from a ceiling", "actions": ["look_up", "climb"], "combo": true, "needs": "tongue_climb"},
+  {"id": "climb_up", "label": "Climb up to a ceiling (hold to hang)", "actions": ["climb_up"], "needs": "tongue_climb"},
   {"id": "imprint", "label": "Place a platform at the cursor (legacy, dev tools)", "actions": ["imprint"], "needs": "imprint_unlocked"},
   {"id": "map", "label": "Map (hold)", "actions": ["map"]},
   {"id": "map_zoom", "label": "Zoom the map (while held)", "actions": ["map_zoom_in", "map_zoom_out"]},

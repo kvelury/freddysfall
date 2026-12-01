@@ -128,7 +128,9 @@ func crushed() -> bool:
 ## (+-1, 0)) or the ceiling (`dir` (0, -1)) at `tip`: Freddy is pulled to it and
 ## hangs for `hold` seconds, wiggling in the last `wiggle` (see
 ## `MovementSim.start_climb`). False if he is already climbing or must land first.
-func begin_climb(tip: Vector2, dir: Vector2, hold: float, wiggle: float, zip_speed: float, relock: bool) -> bool:
+## With `carry`, a ceiling climb keeps the sideways speed he has now for when he
+## lets go.
+func begin_climb(tip: Vector2, dir: Vector2, hold: float, wiggle: float, zip_speed: float, relock: bool, carry := false) -> bool:
 	_state.position = global_position
 	var rects: Array = solids
 	if room != null and is_instance_valid(room) and not room.movers.is_empty():
@@ -136,6 +138,8 @@ func begin_climb(tip: Vector2, dir: Vector2, hold: float, wiggle: float, zip_spe
 		rects = solids + room.movers.rects(room.tick)
 	if not MovementSim.start_climb(_state, rects, tip, dir, hold, zip_speed, relock):
 		return false
+	if carry and dir.y < 0.0:
+		_state.climb_carry_x = velocity.x
 	climb_wiggle = wiggle
 	velocity = Vector2.ZERO
 	return true
@@ -147,7 +151,14 @@ func end_climb() -> void:
 	if not climbing():
 		return
 	MovementSim.drop_climb(config, _state)
-	velocity = Vector2.ZERO
+	velocity = _state.velocity
+
+
+## The climb key was let go with Jump on release: he jumps off the wall or ceiling
+## on his next step (see `MovementSim.ask_release_jump`), instead of `end_climb`'s
+## drop. Does nothing if he is not climbing.
+func jump_off_climb(full: bool) -> void:
+	MovementSim.ask_release_jump(_state, full)
 
 
 ## Drops him at once because the power was taken away (the dev tools): nothing
@@ -156,6 +167,7 @@ func end_climb() -> void:
 func cancel_climb() -> void:
 	if not climbing():
 		return
+	_state.climb_carry_x = 0.0
 	MovementSim.release_climb(_state)
 	_state.spare_jump = false
 	velocity = Vector2.ZERO

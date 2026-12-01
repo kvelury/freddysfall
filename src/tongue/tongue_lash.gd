@@ -69,6 +69,8 @@ var scripted_lash := false
 var scripted_up := false
 ## The tests' stand-in for a press of `climb` (C).
 var scripted_climb := false
+## The tests' stand-in for a press of `climb_up` (V).
+var scripted_climb_up := false
 ## The tests' stand-in for holding down the key that made the lash.
 var scripted_held := true
 
@@ -119,12 +121,13 @@ var buffer_left := 0.0
 var _buffer_up := false
 ## Seconds since this lash was sent, for the up grace.
 var _sent_for := 0.0
-## The action that made the lash now out (`lash` or `climb`), so holding that
-## key is what keeps a hang.
+## The action that made the lash now out (`lash`, `climb` or `climb_up`), so
+## holding that key is what keeps a hang.
 var _press_action := "lash"
 ## The action of the press being kept.
 var _buffer_action := "lash"
-## Whether the current lash climbs if its tip sticks: it was made with `climb`.
+## Whether the current lash climbs if its tip sticks: it was made with `climb`
+## or `climb_up`.
 var _climb := false
 ## Whether the hang now going (or coming) lasts as long as the key is held
 ## (`Abilities.climb_hang_while_held`), fixed when the climb starts.
@@ -162,20 +165,21 @@ func _tongue_ready() -> bool:
 	return not active and not _player.climbing() and cooldown_left <= 0.0
 
 
-## Lashes if it may, as a climb if `climb`. Returns whether it did.
-func lash(upward := false, climb := false) -> bool:
+## Lashes if it may, as a climb if `climb`. `action` is the input that made it, if
+## not `climb` or `lash`. Returns whether it did.
+func lash(upward := false, climb := false, action := "") -> bool:
 	if not can_lash():
 		return false
 	active = true
 	direction = _player.facing
-	_send(upward, climb)
+	_send(upward, climb, action)
 	return true
 
 
 ## Sends the tongue out from the mouth, sideways or up.
-func _send(upward: bool, climb: bool) -> void:
+func _send(upward: bool, climb: bool, action := "") -> void:
 	_climb = climb
-	_press_action = "climb" if climb else "lash"
+	_press_action = action if action != "" else ("climb" if climb else "lash")
 	up = upward
 	_player.lashing_up = upward
 	extension = 0.0
@@ -237,27 +241,30 @@ func _physics_process(delta: float) -> void:
 		drop_buffer()
 		return
 	var pressed_climb := scripted_climb if scripted else Input.is_action_just_pressed("climb")
+	var pressed_climb_up := scripted_climb_up if scripted else Input.is_action_just_pressed("climb_up")
 	var pressed_lash := scripted_lash if scripted else Input.is_action_just_pressed("lash")
 	var looking_up := scripted_up if scripted else Input.is_action_pressed("look_up")
 	scripted_lash = false
 	scripted_climb = false
-	if pressed_climb and not GameState.abilities.tongue_climb:
+	scripted_climb_up = false
+	if (pressed_climb or pressed_climb_up) and not GameState.abilities.tongue_climb:
 		_log("Climb dropped: no Tongue Climb")
 		pressed_climb = false
-	# Both on one tick: the climb is the one made.
-	var pressed := pressed_lash or pressed_climb
+		pressed_climb_up = false
+	# Several on one tick: climb up wins, then the climb.
+	var pressed := pressed_lash or pressed_climb or pressed_climb_up
+	var action := "climb_up" if pressed_climb_up else ("climb" if pressed_climb else "lash")
 	if active and not up and _player.facing != direction:
 		end()
 	if active and not up and phase == Phase.OUT and _sent_for < UP_GRACE - 0.001 and looking_up and _lash_allowed():
 		# Look-up came a moment after the lash: it goes up after all.
 		_log("%s turned up, look-up %d ticks after the press" % [_noun(_press_action), roundi(_sent_for * 60.0) + 1])
-		_send(true, _climb)
+		_send(true, _climb, _press_action)
 	if not active:
 		cooldown_left = maxf(cooldown_left - delta, 0.0)
 	else:
 		_move(delta)
 		_sent_for += delta
-	var action := "climb" if pressed_climb else "lash"
 	if not _lash_allowed():
 		if pressed and GameState.abilities.tongue_unlocked:
 			_log("%s dropped: not in control" % _noun(action))
@@ -266,19 +273,20 @@ func _physics_process(delta: float) -> void:
 		drop_buffer()
 	elif pressed:
 		var why := _busy_reason()
-		if lash(looking_up, pressed_climb):
+		var aim := looking_up or action == "climb_up"
+		if lash(aim, action != "lash", action):
 			# The fresh press is the one kept now: an older one is used up with it.
 			drop_buffer()
-			_log("%s %s · look-up held: %s" % [_noun(action), "UP" if looking_up else "side", _yes(looking_up)])
+			_log("%s %s · look-up held: %s" % [_noun(action), "UP" if aim else "side", _yes(looking_up)])
 		else:
 			buffer_left = LASH_BUFFER
 			_buffer_up = looking_up
 			_buffer_action = action
 			_log("%s kept (%s) · look-up held: %s" % [_noun(action), why, _yes(looking_up)])
 	elif buffer_left > 0.0:
-		var aim := _buffer_up or looking_up
+		var aim := _buffer_up or looking_up or _buffer_action == "climb_up"
 		var kept := _noun(_buffer_action).to_lower()
-		if lash(aim, _buffer_action == "climb"):
+		if lash(aim, _buffer_action != "lash", _buffer_action):
 			drop_buffer()
 			_log("Kept %s made %s · look-up held: %s" % [kept, "UP" if aim else "side", _yes(looking_up)])
 		else:
@@ -287,13 +295,15 @@ func _physics_process(delta: float) -> void:
 				_log("Kept %s ran out (%s)" % [kept, _busy_reason()])
 
 
-## Whether the key that made the lash (`lash` or `climb`) is down now.
+## Whether the key that made the lash (`_press_action`) is down now.
 func _held_now() -> bool:
 	return scripted_held if scripted else Input.is_action_pressed(_press_action)
 
 
-## "Climb" or "Lash", for the lash input readout.
+## "Climb up", "Climb" or "Lash", for the lash input readout.
 static func _noun(action: String) -> String:
+	if action == "climb_up":
+		return "Climb up"
 	return "Climb" if action == "climb" else "Lash"
 
 
@@ -420,7 +430,7 @@ func _try_climb(at := tip()) -> bool:
 	var hold := INF if until_release else abilities.climb_hold
 	var wiggle := 0.0 if until_release else abilities.climb_wiggle
 	var relock := abilities.climb_land_to_restick and not until_release
-	if not _player.begin_climb(at, dir, hold, wiggle, abilities.climb_zip_speed, relock):
+	if not _player.begin_climb(at, dir, hold, wiggle, abilities.climb_zip_speed, relock, abilities.climb_ceiling_carry):
 		return false
 	_hang_until_release = until_release
 	phase = Phase.CLIMB
@@ -465,8 +475,13 @@ func _move(delta: float) -> void:
 				end()
 				return
 			if _hang_until_release and _player.hanging() and not _held_now():
-				# The key is let go: he drops (a release during the pull waits until
-				# he has arrived), with coyote time or the spare jump as any drop.
+				# The key is let go (a release during the pull waits until he has
+				# arrived). With Jump on release he jumps on his next step, and the
+				# check above then pulls the tongue in at once. Otherwise he drops,
+				# with coyote time or the spare jump as any drop.
+				if abilities.climb_release_jump:
+					_player.jump_off_climb(abilities.climb_release_jump_full)
+					return
 				_player.end_climb()
 				_start_back()
 				return
@@ -576,7 +591,7 @@ func _hit() -> bool:
 ## back in, with nothing given back. Numbers (the hold, the pull) apply from the
 ## next climb.
 func _reconcile_abilities() -> void:
-	if _buffer_action == "climb" and not GameState.abilities.tongue_climb:
+	if _buffer_action != "lash" and not GameState.abilities.tongue_climb:
 		drop_buffer()
 	if not active:
 		return

@@ -139,9 +139,28 @@ Nobody has played this yet. Room 14's 3TM gives it (see "Rooms 12 to 14"). `?dev
 - [ ] **Dangers.** A pull through spikes still kills him. Being pushed by a moving platform lets go. Leaving the room, dying and retry (F2) all clear the hang.
 - [ ] **Loadouts and retry.** Save the settings in a named loadout and load them; a retry keeps them. Ending the playtest leaves the normal game without Tongue Climb.
 
+## Climb up (V) and ceilings
+
+Nobody has played this yet. `?dev=1&room=13` (or any room with a ceiling), F2, **Tongue Climb** section: turn on Tongue Lash and Tongue Climb, Apply.
+
+- [ ] **Hold and tap V.** Hold V under a ceiling: he hangs. Let go: he bumps up and falls. Tap V: the same, quickly.
+- [ ] **Swinging along.** Hold Right and tap V again and again: does he travel smoothly along the ceiling, and can he stop and turn?
+- [ ] **Carry off.** Untick Keep sideways speed on ceilings and compare.
+- [ ] **Settings and pad.** Controls lists Tongue climb up and it rebinds; on a controller L2 does it, also in the browser.
+
+## Jump on release (Tongue Climb)
+
+Nobody has played this yet. `?dev=1&room=13` (or 14), F2, **Tongue Climb** section: turn on Tongue Lash and Tongue Climb, Apply.
+
+- [ ] **Tap, tap, tap.** Facing a tall wall, tap C again and again with no jump key: he climbs. Judge whether the cooldown or the pull makes the rhythm feel slow.
+- [ ] **Hold then let go.** Hold C to hang, let go: he jumps. Holding a direction away from the wall steers the jump.
+- [ ] **Height.** Compare Full release jump on and off.
+- [ ] **Ceiling.** Let go of a ceiling hang: he bumps up and falls, with the air jump still there.
+- [ ] **Switch off Jump on release.** Letting go drops him as before.
+
 ## Hang while held (the default hang)
 
-Nobody has played this yet. `?dev=1&room=13` (or 14), F2, **Tongue Climb** section: turn on Tongue Lash and Tongue Climb, Apply. Hang while held is on by default; untick it to try the timed hang.
+Nobody has played this yet. `?dev=1&room=13` (or 14), F2, **Tongue Climb** section: turn on Tongue Lash and Tongue Climb, Apply. Hang while held is on by default; untick it to try the timed hang. Where an item below says letting go drops him, untick Jump on release first.
 
 - [ ] **Hold to hang.** Hold C at a wall: he is pulled to it and hangs, with no drop and no wiggle, for as long as you hold. Let go: he drops. Press X while holding C: he stays on.
 - [ ] **Let go early.** Tap C, or let go before he reaches the wall: he arrives and drops. Does that feel right, or should it cancel the pull?

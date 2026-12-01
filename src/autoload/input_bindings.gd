@@ -21,7 +21,7 @@ const SLOTS := 2
 const KINDS := ["keyboard", "controller"]
 ## The actions the player can rebind, in the order Settings lists them. The
 ## map's zoom (`FOLLOWS`) is not one of them: it moves with look up and down.
-const ACTIONS := ["move_left", "move_right", "look_up", "look_down", "jump", "lash", "climb", "map", "pause"]
+const ACTIONS := ["move_left", "move_right", "look_up", "look_down", "jump", "lash", "climb", "climb_up", "map", "pause"]
 const LABELS := {
 	"move_left": "Move left",
 	"move_right": "Move right",
@@ -30,6 +30,7 @@ const LABELS := {
 	"jump": "Jump",
 	"lash": "Tongue lash",
 	"climb": "Tongue climb",
+	"climb_up": "Tongue climb up",
 	"map": "Map (hold)",
 	"pause": "Pause",
 }

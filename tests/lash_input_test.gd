@@ -269,7 +269,7 @@ func _stale(world: Node, player: Player, tongue: Node) -> bool:
 
 ## Lets go of every key the real-key cases press.
 func _release_keys() -> void:
-	for action in ["jump", "lash", "climb", "look_up", "move_left", "move_right"]:
+	for action in ["jump", "lash", "climb", "climb_up", "look_up", "move_left", "move_right"]:
 		Input.action_release(action)
 
 
