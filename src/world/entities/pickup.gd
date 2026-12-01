@@ -15,6 +15,8 @@ const SPARKLE_COLOR := Color(1.0, 0.95, 0.6)
 var def: EntityDef
 var _age := 0.0
 var _lift := 0.0
+## Off for the shape capture (`tools/pixel_check.sh --shapes`), which reads the sprite alone.
+var sparkles := true
 var _sparkle_frame := -1
 
 
@@ -56,17 +58,20 @@ func _process(delta: float) -> void:
 ## thing to take and not as a block.
 func _draw() -> void:
 	var c := Vector2(0.0, _lift)
+	# Sparkles first, so the sprite and its hollow cover any that drift inside it.
+	# They rise from the un-bobbed centre, so the bob does not make them jitter.
+	if sparkles:
+		draw_sparkles(self, Vector2.ZERO, _age)
 	PixelArt.draw(self, "token", c)
 	draw_rect(Rect2(c + Vector2(-1, -1), Vector2(2, 2)), Color.BLACK)
-	draw_sparkles(self, c, _age)
 
 
-## Shared by every collectible: sparkles drifting up from centre `c`.
+## Shared by every collectible: sparkles drifting up from the un-bobbed centre `c`.
 static func draw_sparkles(canvas: CanvasItem, c: Vector2, age: float, color := SPARKLE_COLOR) -> void:
 	for i in SPARKLES:
 		var phase := age / SPARKLE_LIFE + float(i) / SPARKLES
 		var t := fposmod(phase, 1.0)
 		# Each cycle of each sparkle picks its own spot, from a fixed hash.
 		var h := (int(floorf(phase)) * 7 + i * 13) % 11
-		var p := c + Vector2(roundf(float(h - 5) * 1.2), roundf(4.0 - t * 14.0))
+		var p := c + Vector2(roundf(float(h - 5) * 1.2), roundf(4.0 - t * 10.0))
 		canvas.draw_rect(Rect2(p, Vector2(1, 1)), color)
