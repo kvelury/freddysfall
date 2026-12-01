@@ -78,7 +78,10 @@ func _initialize() -> void:
 	sample["max_health"] = 0
 	check(DevCatalog.RESOURCES["max_health"]["min"] == Progression.BASE_HEALTH and not DevCatalog.validate(sample).is_empty(), "max hearts has a minimum of the base")
 	var pre_bar := DevCatalog.reconcile({"abilities": {}, "tokens": 1, "health": 3})
-	check(pre_bar["error"].is_empty() and pre_bar["loadout"]["max_health"] == 3, "a loadout from before the frame length still loads")
+	check(pre_bar["error"].is_empty() and pre_bar["loadout"]["health"] == 6 and pre_bar["loadout"]["max_health"] == 3, "a loadout from before the frame length still loads, in hit points")
+	var halves := DevCatalog.reconcile({"abilities": {}, "tokens": 0, "health": 3.0, "max_health": 2.0, "health_unit": 2.0})
+	check(halves["error"].is_empty() and int(halves["loadout"]["health"]) == 3 and halves["loadout"]["max_health"] == 2, "a loadout in hit points keeps a half heart")
+	check(DevCatalog.with_loadout({}, halves["loadout"])["health_unit"] == 2 and Progression.from_dict(DevCatalog.with_loadout({}, halves["loadout"])).health == 3, "and applies to a fresh state unconverted")
 	check(DevCatalog.reconcile({"abilities": {}, "tokens": 0, "health": 0, "max_health": 0})["loadout"]["max_health"] == Progression.BASE_HEALTH, "an old loadout with max hearts 0 becomes the base")
 	check(DevCatalog.with_loadout({}, pre_bar["loadout"])["max_health"] == 3, "and its bar is as long as its pips")
 	check(DevCatalog.capture({"abilities": {}, "tokens": 0, "health": 2, "max_health": 5})["max_health"] == 5, "a capture keeps the bar's empty pips")

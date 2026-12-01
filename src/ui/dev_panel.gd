@@ -18,6 +18,7 @@ var _rooms: ItemList
 var _bypass: CheckButton
 var _retry: CheckButton
 var _classic: CheckButton
+var _half_hearts: CheckButton
 var _token_marks: CheckButton
 var _slow: CheckButton
 var _lash_log: CheckButton
@@ -120,6 +121,7 @@ func open_panel(tab := 0) -> void:
 		_bypass.set_pressed_no_signal(DevSession.bypass)
 		_retry.set_pressed_no_signal(DevSession.retry_on_death)
 		_classic.set_pressed_no_signal(DevSession.classic_imprint)
+		_half_hearts.set_pressed_no_signal(not DevSession.classic_hearts)
 		_token_marks.set_pressed_no_signal(DevSession.token_marks)
 		_slow.set_pressed_no_signal(DevSession.slow_motion)
 		_lash_log.set_pressed_no_signal(DevSession.lash_log)
@@ -214,12 +216,21 @@ func _build_player(body: VBoxContainer) -> void:
 	_sections["resources"].add_child(pips)
 	_button(pips, "+1 heart", func() -> void:
 		_nudge("max_health", 1, DevCatalog.RESOURCES["max_health"])
-		_nudge("health", 1, DevCatalog.RESOURCES["health"]))
-	_button(pips, "Refill", func() -> void: _fields["health"].text = _fields["max_health"].text)
-	_button(pips, "Empty hearts", func() -> void: _fields["health"].text = "0")
-	_button(pips, "Reset hearts", func() -> void:
-		_fields["health"].text = str(Progression.BASE_HEALTH)
+		_nudge("health", Progression.HP_PER_HEART, DevCatalog.RESOURCES["health"]))
+	_button(pips, "+half", func() -> void: _nudge("health", 1, DevCatalog.RESOURCES["health"]))
+	_button(pips, "-half", func() -> void: _nudge("health", -1, DevCatalog.RESOURCES["health"]))
+	var fills := HBoxContainer.new()
+	_sections["resources"].add_child(fills)
+	_button(fills, "Refill", func() -> void:
+		var frame: String = _fields["max_health"].text
+		if frame.is_valid_int():
+			_fields["health"].text = str(frame.to_int() * Progression.HP_PER_HEART))
+	_button(fills, "Empty hearts", func() -> void: _fields["health"].text = "0")
+	_button(fills, "Reset hearts", func() -> void:
+		_fields["health"].text = str(Progression.BASE_HEALTH * Progression.HP_PER_HEART)
 		_fields["max_health"].text = str(Progression.BASE_HEALTH))
+	_half_hearts = _switch(_sections["resources"], "Half hearts (a hit costs half)", func(on: bool) -> String: return DevSession.set_half_hearts(_world, on), func() -> bool: return not DevSession.classic_hearts)
+	_half_hearts.set_pressed_no_signal(not DevSession.classic_hearts)
 	var lash: VBoxContainer = _sections["lash"]
 	var wall_row := HBoxContainer.new()
 	lash.add_child(wall_row)

@@ -133,6 +133,19 @@ const SHAPES := {
 			"...#...",
 		],
 	},
+	# The red left half of a half heart, drawn between the black heart and its
+	# outline.
+	"hud_heart_half": {
+		"offset": Vector2i(0, 0),
+		"rows": [
+			".##....",
+			"####...",
+			"####...",
+			".###...",
+			"..##...",
+			"...#...",
+		],
+	},
 	"hud_heart_empty": {
 		"offset": Vector2i(0, 0),
 		"rows": [

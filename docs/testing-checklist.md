@@ -227,13 +227,22 @@ Start `?dev=1&room=6` with Imprint on in F2 (or later rooms directly with `room=
 
 - [ ] **Room 7's pip.** Reached by dropping from exit 2, then lashing the wall that closes it in (see "Tongue Lash and breakable walls"). It reads as a plus that bobs, apart from tokens and pickups; taking it shows no line of text and it flies to the HUD, where the bar grows its first square. Then die on spikes: you come back on the last safe floor, not at s2, the square empties, and the next death goes to s2, which fills it again. In F2, set health and max pips, use +1 pip, Refill, Empty pips and Clear health, retry (the pip comes back), and round-trip it through a loadout.
 
+## Half hearts
+
+Nobody has played this yet. `?dev=1&room=7` or any room with spikes.
+
+- [ ] **A death costs half.** Two full hearts take four deaths to Game Over. The right side of the heart in use blinks out, then the left; the half reads at 1x.
+- [ ] **A pip and a save room.** A pip picked up while a heart is half fills the half and the new heart ends half. A save room fills every heart.
+- [ ] **The switch.** F2, Tokens & hearts: "Half hearts" is on. Off, a death empties the whole heart (a half one too), and the pause line says "whole-heart hits". Retry keeps it, End playtest turns it back on.
+- [ ] **Old saves.** A save from before this change loads with the same hearts as it had. A named loadout from before it does too.
+
 ## The HUD
 
 Nobody has played this yet. `?dev=1&room=2` (a token) or `?dev=1&room=7` (the pip; use F2 to give Tongue Lash), F2 to set tokens and hearts. A new game is two full hearts in a red rectangle with a small dark shadow up and left, and no tab or diamonds.
 
 - [ ] **It stays put.** Top left, over every room, during door slides, deaths, a save, a 3TM feed and a title card; under the map, the pause menu and the dev panel. It reads over black space, and does not sit on a room's outer wall.
 - [ ] **Tokens.** With no token there is no tab. The first token flies to a small red tab flush under the rectangle's bottom-left (with its own shadow, 4 tall, the diamonds right under the hearts' bar); the tab grows 4 pixels wider for each token (5, 9, 13 wide), and a diamond is drawn only for a token held. It is gold with no outline in the room, in flight and in the HUD, and flashes white then shows gold as it lands; the rectangle does not move. With one heart and three tokens the tab sticks out past the rectangle's right edge. With three, the next token stays in the room and nothing flies. Feeding a 3TM blinks the last diamond out, then the tab shrinks (and goes with the last token).
-- [ ] **Hearts.** A health pip in a room is the same red heart as the HUD's. It flies to the frame, which grows a heart, then the heart flashes white and fills solid red. An empty heart is a red outline, black inside. A death empties the rightmost full heart with a blink; on the last heart it blinks out, Game Over shows, and the save room (s1, s2, s3) fills every heart left to right. Dying inside a save room does not.
+- [ ] **Hearts.** A health pip in a room is the same red heart as the HUD's. It flies to the frame, which grows a heart, then the heart flashes white and fills solid red. An empty heart is a red outline, black inside. A death empties half of the heart in use with a blink; on the last half it blinks out, Game Over shows, and the save room (s1, s2, s3) fills every heart left to right. Dying inside a save room does not.
 - [ ] **Nothing fades and nothing is between pixels**, at 1280×720 and fullscreen. The flight is quick and reads as going *into* the HUD.
 - [ ] **A reload, a retry or End playtest** shows the right counts at once with nothing flying.
 

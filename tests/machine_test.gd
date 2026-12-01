@@ -115,7 +115,7 @@ func _run() -> void:
 	var bar_before: int = state.max_health
 	var abilities_before: Dictionary = state.abilities.to_dict()
 	var line: String = state.machine_prize(prize)
-	ok = check(state.health == health_before + 1 and state.max_health == bar_before + 1 and state.abilities.to_dict() == abilities_before and line.is_empty(), "it gives a health pip, a longer bar, no ability and no line (%s)" % line) and ok
+	ok = check(state.health == health_before + 2 and state.max_health == bar_before + 1 and state.abilities.to_dict() == abilities_before and line.is_empty(), "it gives a health pip, a longer bar, no ability and no line (%s)" % line) and ok
 	var both := EntityDef.new()
 	both.type = "machine"
 	both.id = "bad"

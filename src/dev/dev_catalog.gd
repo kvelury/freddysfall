@@ -17,7 +17,7 @@ const SECTIONS := [
 
 const RESOURCES := {
 	"tokens": {"name": "Tokens", "type": "int", "min": 0, "max": 3, "step": 1, "section": "resources"},
-	"health": {"name": "Hearts", "type": "int", "min": 0, "step": 1, "section": "resources"},
+	"health": {"name": "Health (half hearts)", "type": "int", "min": 0, "step": 1, "section": "resources"},
 	# The frame's length, never below the base heart. A loadout with more hearts
 	# than this raises it to match.
 	"max_health": {"name": "Max hearts", "type": "int", "min": 2, "step": 1, "section": "resources"},
@@ -82,7 +82,7 @@ static func problems(definitions: Dictionary = {}, stats: Array = []) -> Array[S
 
 
 static func defaults() -> Dictionary:
-	return {"abilities": Abilities.new().to_dict(), "tokens": 0, "health": Progression.BASE_HEALTH, "max_health": Progression.BASE_HEALTH}
+	return {"abilities": Abilities.new().to_dict(), "tokens": 0, "health": Progression.BASE_HEALTH * Progression.HP_PER_HEART, "max_health": Progression.BASE_HEALTH, "health_unit": Progression.HP_PER_HEART}
 
 
 static func capture(state: Dictionary) -> Dictionary:
@@ -90,8 +90,14 @@ static func capture(state: Dictionary) -> Dictionary:
 		"abilities": state["abilities"].duplicate(true),
 		"tokens": state["tokens"],
 		"health": state["health"],
-		"max_health": maxi(Progression.BASE_HEALTH, maxi(int(state["health"]), int(state.get("max_health", 0)))),
+		"max_health": frame_for(int(state["health"]), int(state.get("max_health", 0))),
+		"health_unit": Progression.HP_PER_HEART,
 	}
+
+
+## The frame, in hearts, for `hp` hit points and a wanted length of `hearts`.
+static func frame_for(hp: int, hearts: int) -> int:
+	return maxi(Progression.BASE_HEALTH, maxi(Progression.hearts_for(hp), hearts))
 
 
 ## Validate the entire candidate before any live state is changed.
@@ -144,7 +150,11 @@ static func with_loadout(state: Dictionary, loadout: Dictionary) -> Dictionary:
 	out["abilities"] = loadout["abilities"].duplicate(true)
 	for key in RESOURCES:
 		out[key] = int(loadout.get(key, 0))
-	out["max_health"] = maxi(Progression.BASE_HEALTH, maxi(out["health"], out["max_health"]))
+	out["max_health"] = frame_for(out["health"], out["max_health"])
+	# These values are current ones: say so, or Progression would convert them
+	# again (a fresh test starts from an empty state).
+	out["health_base"] = Progression.BASE_HEALTH
+	out["health_unit"] = Progression.HP_PER_HEART
 	return out
 
 
@@ -179,8 +189,14 @@ static func reconcile(saved: Dictionary) -> Dictionary:
 	for key in RESOURCES:
 		if saved.has(key):
 			draft[key] = saved[key]
+	# Loadouts stored before half hearts counted health in whole hearts.
+	var health = draft["health"]
+	if saved.has("health") and not saved.has("health_unit") and (health is int or health is float):
+		draft["health"] = health * Progression.HP_PER_HEART
 	# Loadouts stored before the base heart may have no frame at all.
-	if draft["max_health"] is int and draft["health"] is int:
-		draft["max_health"] = maxi(Progression.BASE_HEALTH, maxi(draft["health"], draft["max_health"]))
+	var frame = draft["max_health"]
+	if (draft["health"] is int or draft["health"] is float) and (frame is int or frame is float) \
+			and check_value(draft["health"], RESOURCES["health"]).is_empty() and frame >= 0:
+		draft["max_health"] = frame_for(int(draft["health"]), int(frame))
 	var error := validate(draft)
 	return {"error": error, "loadout": draft, "warnings": warnings}
