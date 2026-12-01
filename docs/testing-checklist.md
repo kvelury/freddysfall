@@ -420,6 +420,7 @@ Nobody has played these yet. `?dev=1&room=16`.
 
 - [ ] **Up in a jump.** With Tongue Lash, jump while holding Left or Right and Up and press X: the tongue goes straight up every time, and with Tongue Climb so does C. Without Up, both go sideways.
 - [ ] **Holding Up + C hangs from a ceiling.** Freddy hangs while C is held; Up can be let go once the tongue is out.
+- [ ] **R2 closes popups.** On the Tongue Climb popup and Game Over, pulling R2 (or L2) continues; one already held when it appears does not until let go and pulled again.
 - [ ] **Rebinding and an old file.** C, Y / Triangle and R2 can be rebound under "Tongue climb" in Settings. A browser with controls saved before this change keeps them and never puts two actions on one key; if C or Y was already used, climb shows "-" until bound.
 
 ## Map door marks and hint popup

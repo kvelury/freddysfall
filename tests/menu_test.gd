@@ -40,6 +40,11 @@ func _controls_data() -> bool:
 	ok = check(Controls.key_groups(Controls.get_row("climb_up")) == [["W", "C"], ["Up", "C"]], "a ceiling hang is W + C / Up + C (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("lash_up")) == [["W", "X"], ["Up", "X"]], "lash up is W + X / Up + X (%s)" % [Controls.key_groups(Controls.get_row("lash_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("jump")) == [["Space"]], "jump is Space") and ok
+	var events := InputMap.action_get_events("climb")
+	InputMap.action_erase_events("climb")
+	ok = check(Controls.key_groups(Controls.get_row("climb")).is_empty() and Controls.key_groups(Controls.get_row("climb_up")).is_empty(), "with climb unbound neither climb row shows keys (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
+	for event in events:
+		InputMap.action_add_event("climb", event)
 	return ok
 
 
@@ -166,6 +171,13 @@ func _pause_menu() -> bool:
 	return ok
 
 
+func _trigger(value: float) -> InputEventJoypadMotion:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_TRIGGER_RIGHT
+	event.axis_value = value
+	return event
+
+
 func _popup() -> bool:
 	var ok := true
 	var world := await _world("2")
@@ -184,6 +196,20 @@ func _popup() -> bool:
 	ok = check(popup._prompt.text == "Press any key to continue", "and it says any key does") and ok
 	popup._input(_key(KEY_X))
 	ok = check(not popup.opened and not paused, "any other key (X) dismisses it and the game runs") and ok
+
+	# A trigger already down when the popup opens does not close it; a new pull does.
+	popup._input(_trigger(1.0))
+	popup.open("tongue_climb")
+	await create_timer(popup.MIN_SHOW + 0.1, true, false, true).timeout
+	popup._input(_trigger(0.9))
+	popup._input(_trigger(0.5))
+	popup._input(_trigger(1.0))
+	ok = check(popup.opened, "a trigger held since before it opened does not dismiss it") and ok
+	popup._input(_trigger(0.0))
+	popup._input(_trigger(0.4))
+	ok = check(popup.opened, "nor does a light touch") and ok
+	popup._input(_trigger(1.0))
+	ok = check(not popup.opened and not paused, "pulling R2 again dismisses it") and ok
 
 	world._announce(_gs().grant("tongue_cooldown", "0.1"))
 	await physics_frame

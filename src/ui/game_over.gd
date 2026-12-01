@@ -31,6 +31,8 @@ var _waiting := false
 ## Seconds the screen has waited for a key, counted in frames (so a frozen or
 ## slowed game, and a test at a fixed frame rate, count the same).
 var _shown_for := 0.0
+## The triggers that are down (`Controls.pulls_trigger`).
+var _triggers := {}
 
 
 func _ready() -> void:
@@ -128,7 +130,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not active or not Controls.dismisses(event):
+	# Seen while closed too, so a trigger already held does not close it.
+	var pulled := Controls.pulls_trigger(event, _triggers)
+	if not active or not (pulled or Controls.dismisses(event)):
 		return
 	# Any key, as for the power popup. Escape is the pause key, so it is taken
 	# here and does not also open the pause menu afterwards.

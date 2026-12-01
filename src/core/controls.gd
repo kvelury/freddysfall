@@ -21,6 +21,11 @@ static var device := "keyboard"
 ## The system's name for the pad last used, which picks its button labels.
 static var pad_name := ""
 
+## How far a trigger goes to count as pulled (as far as binding one takes), and
+## how far back it must come to be pulled again.
+const TRIGGER_PULLED := 0.6
+const TRIGGER_RELEASED := 0.3
+
 
 static func rows() -> Array:
 	_load()
@@ -143,15 +148,17 @@ static func _shared_stick(per_action: Array, i: int) -> int:
 
 ## A row whose keys are pressed together (`"combo": true`): each binding of its
 ## first action with the first binding of every other action, so look up and lash
-## are [["W", "X"], ["Up", "X"]].
+## are [["W", "X"], ["Up", "X"]]. [] if `kind` has nothing for one of the others,
+## since the rest alone is not the combo.
 static func _combo_groups(row: Dictionary, kind: String) -> Array:
 	var actions: Array = row["actions"]
 	var rest: Array[String] = []
 	for i in range(1, actions.size()):
 		var events := _events_of(String(actions[i]), kind)
 		var text := _key_text(events[0], kind) if not events.is_empty() else ""
-		if not text.is_empty():
-			rest.append(text)
+		if text.is_empty():
+			return []
+		rest.append(text)
 	var out: Array = []
 	for event in _events_of(String(actions[0]), kind):
 		var first := _key_text(event, kind)
@@ -163,10 +170,28 @@ static func _combo_groups(row: Dictionary, kind: String) -> Array:
 	return out
 
 
+## Whether `event` is a trigger (L2, R2) being pulled just now, which dismisses a
+## popup as a button does. A trigger is an axis and sends events all the while it
+## moves, so `held` (the caller's own record, updated here and so to be given every
+## event) stops one that was already down from counting.
+static func pulls_trigger(event: InputEvent, held: Dictionary) -> bool:
+	if not event is InputEventJoypadMotion or not event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		return false
+	var id := Vector2i(event.device, event.axis)
+	if event.axis_value < TRIGGER_RELEASED:
+		held.erase(id)
+		return false
+	if event.axis_value < TRIGGER_PULLED or held.has(id):
+		return false
+	held[id] = true
+	return true
+
+
 ## Whether `event` dismisses a popup (the power popup, Game Over): any key or
 ## gamepad button going down. The mouse never does, because it is only for
 ## menus. Function keys (the dev tools: F2, F3, F4, F7) and modifier keys on
-## their own do not, so a popup can be open while a tool is used.
+## their own do not, so a popup can be open while a tool is used. A trigger is
+## `pulls_trigger`'s.
 static func dismisses(event: InputEvent) -> bool:
 	if not event.is_pressed() or event.is_echo():
 		return false

@@ -69,6 +69,14 @@ func _actions() -> bool:
 	ok = check(Input.is_action_pressed("climb") and not Input.is_action_pressed("lash"), "R2 climbs too") and ok
 	_trigger(0.0)
 	ok = check(not Input.is_action_pressed("climb"), "and letting R2 go lets go") and ok
+	var held := {}
+	var pull := InputEventJoypadMotion.new()
+	pull.axis = JOY_AXIS_TRIGGER_LEFT
+	pull.axis_value = 1.0
+	ok = check(Controls.pulls_trigger(pull, held) and not Controls.pulls_trigger(pull, held), "a trigger pull counts once while it is held") and ok
+	var tilt := pull.duplicate() as InputEventJoypadMotion
+	tilt.axis = JOY_AXIS_LEFT_X
+	ok = check(not Controls.pulls_trigger(tilt, {}), "and a stick is not a trigger") and ok
 	_button(JOY_BUTTON_LEFT_SHOULDER, true)
 	ok = check(Input.is_action_pressed("map"), "holding L1 is the map") and ok
 	_button(JOY_BUTTON_LEFT_SHOULDER, false)
