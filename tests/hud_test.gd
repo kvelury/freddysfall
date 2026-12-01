@@ -157,6 +157,7 @@ func _layout(hud: Node) -> void:
 	check(hud.bounds(H.WRAP + 1).end.y == origin.y + H.ROW_STEP + H.BAR_HEIGHT, "a wrapped rectangle's bounds reach the second rectangle's bottom")
 	check(hud.bounds(H.WRAP).end.x <= 284.0, "a full row stays clear of a room's outer wall on the right")
 	check(hud.bounds(100).end.x < 320.0 and hud.bounds(100).end.y < 180.0, "a long rectangle stays on the screen")
+	check(hud.bounds(H.WRAP * 12).end.y <= 180.0 and hud.bounds(H.WRAP * 12 + 1).end.y > 180.0, "12 rows of hearts fit on the screen, as the design doc says, and no more")
 	check(hud.bounds(100).position.x >= 10.0 and hud.bounds(100).position.y >= 10.0, "the shadow stays clear of a room's outer wall")
 	check(hud._fill_colour("t0", true) == H.GOLD and hud._fill_colour("p0", true) == H.RED, "a token fills gold and a full heart red")
 	hud._effects["t0"] = {"kind": &"pop", "left": 1.0}

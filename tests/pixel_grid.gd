@@ -532,7 +532,8 @@ func _shapes() -> void:
 	health.position = Vector2(120, 90)
 	stage.add_child(health)
 	health.sparkles = false
-	shapes["pip"] = [health.position, Rect2i(-8, -8, 16, 16)]
+	# The pip floats `Token.RAISE` up and bobs, so its box reaches higher.
+	shapes["pip"] = [health.position, Rect2i(-8, -12, 16, 20)]
 	var pickup := Pickup.new()
 	pickup.position = Vector2(60, 90)
 	stage.add_child(pickup)

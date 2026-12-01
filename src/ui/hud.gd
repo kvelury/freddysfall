@@ -48,8 +48,9 @@ const TOKEN_SIZE := 3.0
 const TOKEN_PITCH := 4.0
 const TAB_HEIGHT := 4.0
 ## Hearts per row before the rectangle wraps: each further row is its own
-## rectangle under the token row. There is no heart cap, so it never runs off the
-## screen.
+## rectangle under the token row, so it never runs off the right of the screen.
+## There is no heart cap and the rows are not clamped: 12 rows (324 hearts) fit,
+## and more run off the bottom.
 const WRAP := 27
 ## From one rectangle's top to the next: the bar, the token tab under the first
 ## and a clear unit before the next shadow.
