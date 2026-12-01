@@ -168,7 +168,7 @@
     "name": "Tongue Climb",
     "stat": "tongue_climb",
     "kind": "unlock",
-    "message": "Tongue Climb. Stick to a wall with the climb button and hold it to hang.",
+    "message": "Tongue Climb. Stick to a wall with the climb button, hold it to hang and let go to jump. The climb-up button goes for a ceiling.",
     "controls": ["climb", "climb_up"],
     "also": {"tongue_length": 100},
     "dev": {
@@ -245,6 +245,33 @@
   "climb_hang_while_held": {
     "name": "Hang while held",
     "stat": "climb_hang_while_held",
+    "kind": "unlock",
+    "dev": {
+      "section": "climb",
+      "type": "bool"
+    }
+  },
+  "climb_release_jump": {
+    "name": "Jump on release",
+    "stat": "climb_release_jump",
+    "kind": "unlock",
+    "dev": {
+      "section": "climb",
+      "type": "bool"
+    }
+  },
+  "climb_release_jump_full": {
+    "name": "Full release jump",
+    "stat": "climb_release_jump_full",
+    "kind": "unlock",
+    "dev": {
+      "section": "climb",
+      "type": "bool"
+    }
+  },
+  "climb_ceiling_carry": {
+    "name": "Keep sideways speed on ceilings",
+    "stat": "climb_ceiling_carry",
     "kind": "unlock",
     "dev": {
       "section": "climb",

@@ -589,10 +589,10 @@ func acquire_modal(owner: String) -> bool:
 		return true
 	_modal_was_paused = get_tree().paused
 	modal_owner = owner
-	# The paused tongue would never see the modal, so a lash kept from before
-	# it would be made when it closes.
+	# The paused tongue would never see the modal, so it is told: a lash kept from
+	# before it would be made when it closes, and a climb let go meanwhile would jump.
 	if tongue != null:
-		tongue.drop_buffer()
+		tongue.interrupt()
 	get_tree().paused = true
 	return true
 
@@ -611,7 +611,7 @@ func gameplay_input_blocked() -> bool:
 	if not modal_owner.is_empty():
 		return true
 	if _input_release:
-		for action in ["move_left", "move_right", "look_down", "jump", "look_up", "lash", "climb", "imprint", "map"]:
+		for action in ["move_left", "move_right", "look_down", "jump", "look_up", "lash", "climb", "climb_up", "imprint", "map"]:
 			if Input.is_action_pressed(action):
 				return true
 		_input_release = false

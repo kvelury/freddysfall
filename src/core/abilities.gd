@@ -80,10 +80,20 @@ var climb_ceiling := true
 var climb_land_to_restick := false
 ## Whether he hangs for as long as the climb key is held, instead of for `climb_hold`.
 ## On by default: this is how Tongue Climb works. There is no timer and no wiggle;
-## letting go of the key drops him (after the pull, if it was still coming), and it is
+## letting go of the key lets go (after the pull, if it was still coming; see
+## `climb_release_jump`), and it is
 ## not a timeout, so `climb_land_to_restick` does not apply. The dev tools can turn it
 ## off to playtest the timed hang (`climb_hold`, `climb_wiggle`).
 var climb_hang_while_held := true
+## With `climb_hang_while_held`, whether letting go of climb jumps him off the wall
+## or ceiling instead of dropping him, so tapping climb alone goes up a wall.
+var climb_release_jump := true
+## Whether that release jump goes full height. Off, it is cut at once (`jump_cut`),
+## as when the jump key is only tapped.
+var climb_release_jump_full := true
+## From a ceiling, whether he keeps the sideways speed he had when the tongue stuck
+## and has it again when he lets go, so tapping climb up swings him along.
+var climb_ceiling_carry := true
 ## Whether the player has found Imprint. Until they do, the cursor is just a cursor.
 var imprint_unlocked := false
 ## Imprint platform width in cells.

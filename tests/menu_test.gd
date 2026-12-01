@@ -37,12 +37,12 @@ func _controls_data() -> bool:
 	ok = check(Controls.get_row("lash_walls")["label"] == "Destroy breakable walls", "Tongue Lash's popup says it destroys breakable walls") and ok
 	abilities.tongue_climb = false
 	ok = check(Controls.key_groups(Controls.get_row("climb")) == [["C"]], "C climbs (%s)" % [Controls.key_groups(Controls.get_row("climb"))]) and ok
-	ok = check(Controls.key_groups(Controls.get_row("climb_up")) == [["W", "C"], ["Up", "C"]], "a ceiling hang is W + C / Up + C (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
+	ok = check(Controls.key_groups(Controls.get_row("climb_up")) == [["V"]], "V climbs up (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("lash_up")) == [["W", "X"], ["Up", "X"]], "lash up is W + X / Up + X (%s)" % [Controls.key_groups(Controls.get_row("lash_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("jump")) == [["Space"]], "jump is Space") and ok
 	var events := InputMap.action_get_events("climb")
 	InputMap.action_erase_events("climb")
-	ok = check(Controls.key_groups(Controls.get_row("climb")).is_empty() and Controls.key_groups(Controls.get_row("climb_up")).is_empty(), "with climb unbound neither climb row shows keys (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
+	ok = check(Controls.key_groups(Controls.get_row("climb")).is_empty() and not Controls.key_groups(Controls.get_row("climb_up")).is_empty(), "with climb unbound its row shows no keys and climb up keeps its own (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
 	for event in events:
 		InputMap.action_add_event("climb", event)
 	return ok

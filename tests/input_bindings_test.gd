@@ -71,6 +71,7 @@ func _defaults() -> bool:
 		"jump": [_button(JOY_BUTTON_A)],
 		"lash": [_button(JOY_BUTTON_X), _button(JOY_BUTTON_RIGHT_SHOULDER)],
 		"climb": [_button(JOY_BUTTON_Y), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
+		"climb_up": [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
 		"map": [_button(JOY_BUTTON_LEFT_SHOULDER)],
 		"pause": [_button(JOY_BUTTON_START)],
 		"map_zoom_in": [_axis(1, -1.0), _button(JOY_BUTTON_DPAD_UP)],
@@ -81,6 +82,7 @@ func _defaults() -> bool:
 			ok = check(_has(action, event), "%s is on the controller by default (%s)" % [action, event.as_text()]) and ok
 	ok = check(_has("jump", _key(KEY_SPACE)) and _has("lash", _key(KEY_X)), "the keyboard keeps Space and X") and ok
 	ok = check(_has("climb", _key(KEY_C)) and not InputMap.has_action("lash_up"), "C climbs and there is no lash-up action") and ok
+	ok = check(_has("climb_up", _key(KEY_V)), "V climbs up") and ok
 	ok = check(_has("pause", _key(KEY_ESCAPE)) and _has("pause", _key(KEY_P)), "pause keeps Esc and P") and ok
 	ok = check(not _has("lash", _button(JOY_BUTTON_A)) and not _has("jump", _button(JOY_BUTTON_X)), "jump is not on the left face button and lash is not on the bottom one") and ok
 	ok = check(InputMap.action_get_deadzone("look_up") > 0.65 and InputMap.action_get_deadzone("move_left") == 0.5, "look up needs a firmer push than moving (%.2f)" % InputMap.action_get_deadzone("look_up")) and ok
@@ -97,7 +99,7 @@ func _rebind(bindings: Node) -> bool:
 	ok = check(bindings.get_bindings("jump", "keyboard") == [key], "and it is what the action reports") and ok
 
 	# A second slot is added by binding one past the last.
-	result = bindings.rebind("jump", 1, {"t": "key", "code": int(KEY_V)})
+	result = bindings.rebind("jump", 1, {"t": "key", "code": int(KEY_G)})
 	ok = check(result["ok"] and bindings.get_bindings("jump", "keyboard").size() == 2, "a second binding is added") and ok
 
 	# An input another action has: the two swap, and neither is left bare.
@@ -105,7 +107,7 @@ func _rebind(bindings: Node) -> bool:
 	ok = check(result["ok"] and String(result["note"]).begins_with("Swapped with"), "a clash swaps (%s)" % result["note"]) and ok
 	ok = check(_has("lash", _key(KEY_Z)) and _has("jump", _key(KEY_X)) and not _has("jump", _key(KEY_Z)), "Lash has Z and Jump has the X it gave up") and ok
 	# Adding a second binding that another action holds with a spare takes it from them.
-	result = bindings.rebind("lash", 1, {"t": "key", "code": int(KEY_V)})
+	result = bindings.rebind("lash", 1, {"t": "key", "code": int(KEY_G)})
 	ok = check(result["ok"] and String(result["note"]).begins_with("Taken from") and bindings.get_bindings("jump", "keyboard").size() == 1, "an extra binding takes from an action that has two (%s)" % result["note"]) and ok
 	# ... but never from one that has only that.
 	result = bindings.rebind("move_left", 1, {"t": "key", "code": int(KEY_SPACE)})
@@ -190,8 +192,11 @@ func _persistence(bindings: Node) -> bool:
 	bindings.load_file()
 	ok = check(_has("jump", _key(KEY_C)) and not _has("climb", _key(KEY_C)) and bindings.get_bindings("climb", "keyboard").is_empty(), "a saved C stays on Jump and climb is left unbound on the keyboard") and ok
 	ok = check(_has("jump", _button(JOY_BUTTON_Y)) and not _has("climb", _button(JOY_BUTTON_Y)) and _has("climb", _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)), "a saved Y stays on Jump and climb keeps R2") and ok
-	var result: Dictionary = bindings.rebind("climb", 0, {"t": "key", "code": int(KEY_V)})
-	ok = check(result["ok"] and _has("climb", _key(KEY_V)), "and an unbound climb can be bound") and ok
+	ok = check(_has("climb_up", _key(KEY_V)) and _has("climb_up", _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)), "a file from before climb up gives it V and L2") and ok
+	var result: Dictionary = bindings.rebind("climb", 0, {"t": "key", "code": int(KEY_B)})
+	ok = check(result["ok"] and _has("climb", _key(KEY_B)), "and an unbound climb can be bound") and ok
+	result = bindings.rebind("climb_up", 0, {"t": "key", "code": int(KEY_N)})
+	ok = check(result["ok"] and _has("climb_up", _key(KEY_N)) and not _has("climb_up", _key(KEY_V)), "and climb up can be rebound") and ok
 	# A saved action may take another's default even though it is later in the list.
 	var later := FileAccess.open(PATH, FileAccess.WRITE)
 	later.store_string(JSON.stringify({"version": 1, "bindings": {"map": {"keyboard": [{"t": "key", "code": int(KEY_C)}]}}}))

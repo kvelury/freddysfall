@@ -35,6 +35,8 @@ const _CLIMB_DONE := 0
 const _CLIMB_FALL := 1
 const _CLIMB_WALL_JUMP := 2
 const _CLIMB_CEILING_DROP := 3
+const _CLIMB_FULL_JUMP := 4
+const _CLIMB_BUMP := 5
 ## On a turning bar's pixels a body walking up a rise of this many pixels or
 ## fewer is lifted onto it, and one walking down keeps its feet on it for as many.
 const STEP_UP := 4.0
@@ -98,6 +100,15 @@ class State extends RefCounted:
 	## wherever in the fall, is a full jump, and the one after is the air jump.
 	## Landing, or starting a climb, takes it away.
 	var spare_jump := false
+	## The climb key was let go with Jump on release (`ask_release_jump`): he jumps
+	## off the hang as soon as he is on it. `release_jump_full` keeps that jump from
+	## being cut.
+	var release_jump := false
+	var release_jump_full := false
+	## The sideways speed (px/s) given back when he lets go of a hang (not of a pull
+	## that has not arrived). `start_climb` clears it; `Player.begin_climb` sets it
+	## for a ceiling that keeps speed.
+	var climb_carry_x := 0.0
 	## Set by step(): the area the body passed through while it was pulled to its
 	## wall this tick (its box at the start joined to its box at the end), so a
 	## fast pull cannot skip over spikes. Empty on any other tick.
@@ -127,12 +138,23 @@ static func step(
 	s.released = false
 	s.left_by_jump = false
 	s.climb_swept = Rect2()
+	# A full release jump: no jump key is held for it, so it must not be cut.
+	var uncut := false
+	# A release from a ceiling: this tick only bumps it (no corner rounding and no
+	# sideways step), so he cannot slip past its edge and rise above it.
+	var bump := false
 	if s.climb != CLIMB_NONE:
 		match _climb_tick(cfg, s, rects, jump_pressed, delta, movers, tick):
 			_CLIMB_DONE:
 				return
 			_CLIMB_WALL_JUMP:
 				jump_pressed = true
+			_CLIMB_FULL_JUMP:
+				jump_pressed = true
+				uncut = true
+			_CLIMB_BUMP:
+				jump_pressed = true
+				bump = true
 			_CLIMB_CEILING_DROP:
 				jump_pressed = false
 	# The platforms, where they will be after this tick, are tested after the
@@ -143,10 +165,18 @@ static func step(
 		move_with(s, rects, movers, tick)
 		extra = movers.rects_near(tick + 1, _near_box(cfg, s, delta))
 	_integrate(cfg, s, input_x, jump_pressed, jump_held, delta)
+	if uncut and s.jumped:
+		s.cut = true
+	var held_x := s.velocity.x
+	if bump:
+		s.velocity.x = 0.0
 	if movers != null and not movers.is_empty():
 		_step_up(s, rects, movers, tick + 1, delta)
-	s.position = corner_correct(cfg, s.position, s.velocity, s.grounded, rects, delta, extra)
+	if not bump:
+		s.position = corner_correct(cfg, s.position, s.velocity, s.grounded, rects, delta, extra)
 	_resolve(s, rects, extra, delta)
+	if bump:
+		s.velocity.x = held_x
 	if movers != null and not movers.is_empty() and was_riding >= 0 and movers.smooth(was_riding):
 		_stay_down(s, rects, movers, tick + 1)
 	if movers != null and not movers.is_empty() and not s.crushed and _blocked(s.position, HALF, rects, Vector2.ZERO):
@@ -213,7 +243,10 @@ static func start_climb(s: State, rects: Array, tip: Vector2, dir: Vector2, hold
 		anchor = s.position
 	s.climb = CLIMB_ZIP
 	s.spare_jump = false
+	s.release_jump = false
+	s.release_jump_full = false
 	s.climb_dir = dir
+	s.climb_carry_x = 0.0
 	s.climb_anchor = anchor
 	s.zip_speed = zip_speed
 	s.climb_hold = hold
@@ -226,14 +259,31 @@ static func start_climb(s: State, rects: Array, tip: Vector2, dir: Vector2, hold
 	return true
 
 
-## Lets go: the body keeps no speed, and falls from this tick on.
+## Lets go: the body falls from this tick on, with no speed but, from a hang, the
+## sideways speed it carried (`climb_carry_x`).
 static func release_climb(s: State) -> void:
 	if s.climb == CLIMB_NONE:
 		return
+	var carried := s.climb_carry_x if s.climb == CLIMB_HOLD else 0.0
 	s.climb = CLIMB_NONE
 	s.climb_abort = false
-	s.velocity = Vector2.ZERO
+	s.release_jump = false
+	s.release_jump_full = false
+	s.velocity = Vector2(carried, 0.0)
+	s.climb_carry_x = 0.0
 	s.released = true
+
+
+## Asks a climbing body to jump off its hang: on the next tick it is hanging (at
+## once, or on arriving if it is still being pulled). Off a wall that is a ground
+## jump; from a ceiling it spends the spare ground jump straight away, which only
+## bumps the ceiling. With `full` a wall jump is not cut although no jump key is
+## held. Nothing if it is not climbing.
+static func ask_release_jump(s: State, full: bool) -> void:
+	if s.climb == CLIMB_NONE:
+		return
+	s.release_jump = true
+	s.release_jump_full = full
 
 
 ## Lets go because the hang is over, not because of a jump, and keeps both
@@ -265,8 +315,9 @@ static func wiggling(s: State, wiggle: float) -> bool:
 
 ## One tick of a body that is being pulled to its wall or hanging on it. Returns
 ## what `step` does with the rest of the tick: nothing (the body stayed on the
-## wall), or fall through to the ordinary movement as it is, as a ground jump
-## from the wall, or without a jump press (a drop from the ceiling).
+## wall), or fall through to the ordinary movement as it is, with a jump press
+## (off the wall; a full release jump is never cut), as a bump (a release from the
+## ceiling), or without a press (a jump press's drop from the ceiling).
 static func _climb_tick(cfg: MovementConfig, s: State, rects: Array, jump_pressed: bool, delta: float, movers: Movers, tick: int) -> int:
 	s.crushed = false
 	s.jumped = false
@@ -328,18 +379,21 @@ static func _climb_tick(cfg: MovementConfig, s: State, rects: Array, jump_presse
 			s.climb_left = s.climb_hold
 			s.air_left = s.air_jumps
 	if s.climb == CLIMB_HOLD:
-		if s.buffer > 0.0:
+		if s.buffer > 0.0 or s.release_jump:
 			var wall := s.climb_dir.y == 0.0
+			var by_release := s.release_jump
+			var jump := _CLIMB_FULL_JUMP if by_release and s.release_jump_full else _CLIMB_WALL_JUMP
 			release_climb(s)
 			s.left_by_jump = true
 			if wall:
 				s.coyote = cfg.coyote_time
-				return _CLIMB_WALL_JUMP
+				return jump
 			s.coyote = 0.0
 			s.buffer = 0.0
 			s.air_left = s.air_jumps
 			s.spare_jump = true
-			return _CLIMB_CEILING_DROP
+			# A jump press only drops him from a ceiling; a release uses the spare jump now.
+			return _CLIMB_BUMP if by_release else _CLIMB_CEILING_DROP
 		if holding:
 			s.climb_left -= delta
 		if s.climb_left <= 0.0001:
