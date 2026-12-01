@@ -31,11 +31,11 @@ Nobody has played this yet. `?dev=1&room=12`, then F2 for Tongue Lash, double ju
 
 - [ ] **Up in the air shows.** Jump and hold Up or W: Freddy shows the up-lash picture in the air, before X. Let go and he shows the jump picture. On a wall hang he keeps the wall picture.
 - [ ] **X a little before W.** Standing or in the air, press X and then W up to about 0.1 s later: the lash goes up. Press W well after X (a quarter second): it stays sideways.
-- [ ] **Show lash input.** In F2 → Debug view, turn on Show lash input. Each X press says what happened (`Lash UP`, `Lash side`, `Lash kept (…)`, `Kept lash ran out`, `Lash dropped`) and whether look-up was held. If a lash goes sideways while you are holding Up, note what the line said.
+- [ ] **Show lash input.** In F2 → Debug view, turn on Show lash input. Each X or C press says what happened (`Lash UP`, `Climb side`, `Lash kept (…)`, `Kept climb ran out`, `Lash dropped`, `Climb dropped`) and whether look-up was held. If a press goes sideways while you are holding Up, note what the line said.
 - [ ] **Early presses.** Press X again just before a lash is back in: the next lash comes at once, with no second press. Mashing X lashes no faster than before.
-- [ ] **Hang, jump, up-lash.** Lash to a wall, hang, jump and press W+X straight away: the up-lash fires every time. Pressing W+X during the hang and then jumping does the same.
-- [ ] **Ceiling drop.** Hang from a ceiling, jump to drop and press W+X: it lashes up again.
-- [ ] **The tongue reads on the wall.** Hang from a wall, pressed to it and from a distance, and from a ceiling and a breakable wall, at 1x in the browser: the pink tongue always shows a little way into the wall or ceiling, and a plain tap-lash looks as before.
+- [ ] **Hang, jump, up-lash.** Climb a wall with C, hang, jump and press W+X straight away: the up-lash fires every time. Pressing W+X during the hang and then jumping does the same.
+- [ ] **Ceiling drop.** Hang from a ceiling (W+C), jump to drop and press W+X: it lashes up again.
+- [ ] **The tongue reads on the wall.** Hang from a wall, pressed to it and from a distance, and from a ceiling and a breakable wall, at 1x in the browser: the pink tongue always shows a little way into the wall or ceiling, and a plain lash looks as before.
 - [ ] **The tongue snaps in.** Jumping off a hang, the tongue vanishes into the mouth; when a hang runs out it still eases back.
 - [ ] **No stale lash.** Press X twice quickly (the second is kept), then at once enter a door, open the pause menu (Esc), the map (Tab) or the dev panel (F2), or die: nothing is lashed afterwards. Against a wall, X X on the beat lashes twice, not three times.
 
@@ -46,7 +46,7 @@ Nobody has played this yet. `?dev=1&room=12`, then F2 for Tongue Lash, double ju
 
 ## Rooms 18, 16 and 19 (west of s4)
 
-- [ ] **Into 18.** From s4's left door (rows 10–12), walk through: a running entry lands on the slab under the door; a slow one drops by the wall, and a held lash onto the wall catches you.
+- [ ] **Into 18.** From s4's left door (rows 10–12), walk through: a running entry lands on the slab under the door; a slow one drops by the wall, and holding C at the wall catches you.
 - [ ] **The ferry.** From the wall hang, time a jump onto room 18's ferry, ride it left, and break the column by climbing onto it twice (or lash it twice from the ferry). Is the hang long enough to wait for the ferry?
 - [ ] **The lift and the exit.** Past the column, drop onto the lift, ride up, and jump to the exit ledge. Is the jump from the lift's top fair?
 - [ ] **Into 19 and across the cross.** Hang from the ceiling across the turning cross and drop onto the lift. Do the spiked leading edges read, and is the timing fair?
@@ -85,7 +85,7 @@ Nobody has played this yet. `?dev=1&room=15`, then F2 for Tongue Lash and double
 Nobody has played this yet. The real route: s2, room 15 (take the token), room 12 (take both tokens), the upper-left door into room 13 and its floor door down into room 14, the 3TM, up room 14's left wall to s4. For a shortcut `?dev=1&room=14`, F2, Tongue Lash, double jump and tokens 3.
 
 - [ ] **Three tokens, one 3TM.** Take the token in room 15 and the two in room 12, drop into room 14 and use the 3TM. Does the Tongue Climb popup show, and are the tokens gone?
-- [ ] **Leaving room 14.** With Tongue Climb, hold X at room 14's left wall (hold, not tap) and hop up it: lash, jump, double jump, lash again. Does the ceiling door at the top come up into s4's floor? Is the climb up the wall fair, or is the wall too long?
+- [ ] **Leaving room 14.** With Tongue Climb, climb room 14's left wall with C and hop up it: climb, jump, double jump, climb again. Does the ceiling door at the top come up into s4's floor? Is the climb up the wall fair, or is the wall too long?
 - [ ] **s4.** The save machine is on the middle platform (7 cells up, so a double jump): can you reach it? All three doors (to 12, 14 and 18) stay shut until you save, and open after.
 - [ ] **Without enough tokens.** Drop into room 14 with fewer than three tokens: the spikes are the only way out. Dying sends you to s2 and the tokens you took stay taken.
 - [ ] **Coming in from room 12.** The door in room 12's upper-left comes into s4 on a shelf; the bottom-left one into room 14 at the floor.
@@ -125,17 +125,17 @@ The new room from the user's drawings. Start `?dev=1&room=11`, and in F2 turn To
 
 Nobody has played this yet. Room 14's 3TM gives it (see "Rooms 12 to 14"). `?dev=1&room=7` (or any room), F2, **Tongue Climb** section: turn Tongue Climb on (and Tongue Lash, and Air jumps 1), Apply. Use F7 for slow motion.
 
-- [ ] **The stick.** Lash a plain wall from a jump. He is pulled to it quickly, the tongue shortens as he goes and stays pink from his mouth to the wall with the pad on it. Does it read as stuck, and not as a teleport? Is 4 px of tongue enough to see at 1x?
+- [ ] **The stick.** Press C at a plain wall from a jump. He is pulled to it quickly, the tongue shortens as he goes and stays pink from his mouth to the wall with the pad on it. Does it read as stuck, and not as a teleport? Is 4 px of tongue enough to see at 1x?
 - [ ] **The time and the wiggle.** He hangs about half a second, wiggles for the last fifth of it, then drops. Does the wiggle warn you in time without looking like a glitch? Try Hold, Wiggle and Pull speed in F2.
 - [ ] **Jumps.** Jump off the wall: a full jump, steerable with left and right, and the double jump still works. Stick, jump, double jump, stick again higher.
 - [ ] **Jumping as the hang ends.** Stick, and press jump right as the wiggle ends (and just after he lets go): it is a full jump and the double jump is still there. Press well after the drop and it is only the air jump, like walking off a ledge.
-- [ ] **Sticking again.** Right after a drop you can lash back on. Switch on Land before re-stick: after a timer drop you cannot stick until you touch the ground; after a jump you still can.
-- [ ] **Breakable walls.** Room 7's wall from the exit-2 ledge: the first lash sticks and cracks it, the second sticks too and the wall breaks when you let go (key or jump) and you fall. A tap on the last hit breaks it at once. Wall strength 1: one hang, then it breaks on release. Switch off Stick to breakable walls: it only takes the hit.
-- [ ] **Ceilings.** Hold W or Up and lash at a ceiling within 60 px: he hangs from it. Jump drops him, and during the fall he has a full jump and then the double jump (also if the time runs out); landing resets it. Switch off Hang from ceilings: the old up-lash.
+- [ ] **Sticking again.** Right after a drop you can climb back on with C. Switch on Land before re-stick: after a timer drop you cannot stick until you touch the ground; after a jump you still can.
+- [ ] **Breakable walls.** Room 7's wall from the exit-2 ledge: the first climb (C) sticks and cracks it, the second sticks too and the wall breaks when you let go (key or jump) and you fall. A plain lash (X) on the last hit breaks it at once. Wall strength 1: one hang, then it breaks on release. Switch off Stick to breakable walls: it only takes the hit.
+- [ ] **Ceilings.** Hold W or Up and press C under a ceiling within 60 px: he hangs from it. Jump drops him, and during the fall he has a full jump and then the double jump (also if the time runs out); landing resets it. Switch off Hang from ceilings: an ordinary up-lash.
 - [ ] **Other surfaces.** An Imprint platform and a moving platform stop the tongue but he does not stick.
-- [ ] **Tap or hold.** Tap X at a wall: an ordinary lash, no pull. Hold X: he is pulled to the wall once the hold (Climb press, 0.15 s) is made. At a near wall, hold X and let go quickly (plain lash) or keep holding (he climbs). Try it at a ceiling (W + X), at a breakable wall, with Show lash input on, in F7 slow motion, and in the browser build. Set Climb press to 0 for the old always-climb. Is 0.15 s the right feel?
+- [ ] **X attacks, C climbs.** Press or hold X at a wall: an ordinary lash, no pull. Press C: he is pulled to the wall at once, near or far. C at open air or a moving platform is a plain lash; at a breakable wall it hits it. Try it at a ceiling (W + C), in F7 slow motion and in the browser build, in a timing room such as 18 or 19. Without Tongue Climb, C does nothing.
 - [ ] **Turning it off mid-climb.** Set Climb hold to 5 s, hang, open F2, turn Tongue Climb off and Apply, then Resume: he drops at once and the tongue goes back; the first jump is the air jump. The same for the ceilings and breakable-wall switches while hanging on those, and for Tongue Lash.
-- [ ] **Platforms in the way.** Lash a wall across a moving platform that is at body height but below the tongue: he is pulled up to it and drops, instead of being crushed. Try Climb pull speed at 2000.
+- [ ] **Platforms in the way.** Climb to a wall across a moving platform that is at body height but below the tongue: he is pulled up to it and drops, instead of being crushed. Try Climb pull speed at 2000.
 - [ ] **Dangers.** A pull through spikes still kills him. Being pushed by a moving platform lets go. Leaving the room, dying and retry (F2) all clear the hang.
 - [ ] **Loadouts and retry.** Save the settings in a named loadout and load them; a retry keeps them. Ending the playtest leaves the normal game without Tongue Climb.
 
@@ -143,10 +143,10 @@ Nobody has played this yet. Room 14's 3TM gives it (see "Rooms 12 to 14"). `?dev
 
 Nobody has played this yet. `?dev=1&room=13` (or 14), F2, **Tongue Climb** section: turn on Tongue Lash and Tongue Climb, Apply. Hang while held is on by default; untick it to try the timed hang.
 
-- [ ] **Hold to hang.** Tap X at a wall: only a lash. Hold X: he is pulled to the wall and hangs, with no drop and no wiggle, for as long as you hold. Let go: he drops. Does it feel like holding on to the wall?
-- [ ] **Let go early.** Hold X and let go before he reaches the wall: he arrives and drops. Does that feel right, or should it cancel the pull?
+- [ ] **Hold to hang.** Hold C at a wall: he is pulled to it and hangs, with no drop and no wiggle, for as long as you hold. Let go: he drops. Press X while holding C: he stays on.
+- [ ] **Let go early.** Tap C, or let go before he reaches the wall: he arrives and drops. Does that feel right, or should it cancel the pull?
 - [ ] **Wall climbs.** With the switch on, climb room 14's left wall (hang, jump, double jump, hang). Is an unlimited hang too easy, so the wall needs no timing?
-- [ ] **Ceilings.** Hold C at a ceiling: he hangs until C is let go, then has the spare jump.
+- [ ] **Ceilings.** Hold W or Up and C at a ceiling: he hangs until C is let go, then has the spare jump.
 - [ ] **Re-stick.** With Land before re-stick on, a drop from letting go still lets him stick again in the air at once.
 - [ ] **Loadouts.** Save a named loadout with the switch on, change it, load it: the switch comes back. Retry after death keeps it.
 
@@ -172,7 +172,7 @@ Nobody has played these yet. Headless tests prove the rules, not the feel. Use `
 - [ ] **A wall grows back.** Leave room 7 and come back, die and respawn in it, and retry from F2: the wall is whole each time.
 - [ ] **Room 7's pip.** Come in from room 11 (`?dev=1&room=11`), stand on the exit-2 ledge (the left two cells were removed), face left and lash the wall (two hits), then jump in for the pip. The roof is five rows higher than before, with the wall running floor to roof and the floor two rows lower than the original, flush with it. Walking off the ledge now drops past the box. The player cannot get in without the gun, by jumping or dropping.
 - [ ] **Room 9's 3TM** gives Tongue Lash with the "NEW POWER" popup, "Tongue Lash" and the rows "Lash your tongue" and "Destroy breakable walls" (`?dev=1&room=9` with three tokens set in F2). Both rows are on the Controls page too.
-- [ ] **Room 14's 3TM** gives Tongue Climb with the popup "Tongue Climb" and the row "Hold the button to stick to a wall" (the lash key, held), which is also on the Controls page once Tongue Climb is owned (`?dev=1&room=14` with three tokens set in F2).
+- [ ] **Room 14's 3TM** gives Tongue Climb with the popup "Tongue Climb" and the rows "Stick to a wall (hold to hang)" (C) and "Hang from a ceiling" (W / Up + C), which are also on the Controls page once Tongue Climb is owned (`?dev=1&room=14` with three tokens set in F2).
 - [ ] **F2.** Tongue Lash on/off, cooldown, speed and length apply and survive a retry and a named loadout. Wall strength (Player tab, below Classic Imprint): 1 breaks in one lash, 5 in five, takes effect at once, survives a retry, and End playtest resets it to 2.
 - [ ] **The solver agrees (optional).** `tools/validate.sh` lists room 7's pip as needing Tongue Lash (via room 9's 3TM and its tokens) and passes. Nobody has played the whole route to the pip without dev tools.
 - [ ] **Nothing odd:** lashing during a door slide, the map, the F2 panel or a save does nothing, and the tongue does not follow you into the next room.
@@ -398,7 +398,7 @@ Not played by a person yet. Use `?dev=1&room=7` (F2 "Max hearts" for a long or w
 Nobody has played these. Test with a real pad: an Xbox-style pad and a PlayStation pad if you have both, on Mac and on PC, in the desktop build and in the served release web build (`tools/build_web.sh`, `tools/serve.sh`, Chrome and Safari on Mac, Chrome or Edge on Windows). A browser sees a pad only after its first button press, so press a button first.
 
 - [ ] **Move and jump.** The left stick and the D-pad run left and right; a light tilt runs as fast as a full one. The bottom face button jumps (hold for higher), and again in the air for double jump.
-- [ ] **Lash and climb.** The left face button and R1 both lash. With Tongue Climb on (F2), holding either at a wall climbs. Stick up (firmly) with lash goes up; running with the stick slanted a little up still lashes sideways.
+- [ ] **Lash and climb.** The left face button and R1 lash and never climb. With Tongue Climb on (F2), the top face button (Y / Triangle) and R2 climb; check R2 in the browser build. Stick up (firmly) with either goes up; running with the stick slanted a little up still goes sideways.
 - [ ] **Map.** Holding L1 shows the map, letting go closes it; stick or D-pad up and down zoom while it is held.
 - [ ] **Pause and menus.** Start pauses and resumes. The stick or D-pad moves in the main menu and pause menu, A picks, B goes back. The footer shows the pad's button names.
 - [ ] **Popups.** A new power and Game Over say "Press any button to continue" after a pad was used, and "key" after a key; a button closes them, a stick push does not.
@@ -414,13 +414,14 @@ Nobody has played these. Test with a real pad: an Xbox-style pad and a PlayStati
 - [ ] **Start stays Pause.** On the Controller tab, try to give Pause another button, and to give Start to another action: Start always pauses and never does anything else.
 - [ ] **Rebound Enter and Space.** Bind Look up to Enter and Look down to Space: the menus (main, pause, Settings) still pick with them, and Up / Down still move.
 
-## C lashes up, and room 16
+## Up with C and X, and room 16
 
 Nobody has played these yet. `?dev=1&room=16`.
 
-- [ ] **C goes up in a jump.** With Tongue Lash, jump while holding Left or Right and press C: the tongue goes straight up every time. W/Up + X still lash up, and X alone still lashes sideways.
-- [ ] **Holding C hangs from a ceiling.** With Tongue Climb, hold C under a ceiling: Freddy hangs from it. A tap of C only lashes.
-- [ ] **Y / Triangle** does the same on a controller, and C and Y can be rebound in Settings.
+- [ ] **Up in a jump.** With Tongue Lash, jump while holding Left or Right and Up and press X: the tongue goes straight up every time, and with Tongue Climb so does C. Without Up, both go sideways.
+- [ ] **Holding Up + C hangs from a ceiling.** Freddy hangs while C is held; Up can be let go once the tongue is out.
+- [ ] **R2 closes popups.** On the Tongue Climb popup and Game Over, pulling R2 (or L2) continues; one already held when it appears does not until let go and pulled again.
+- [ ] **Rebinding and an old file.** C, Y / Triangle and R2 can be rebound under "Tongue climb" in Settings. A browser with controls saved before this change keeps them and never puts two actions on one key; if C or Y was already used, climb shows "-" until bound.
 
 ## Map door marks and hint popup
 

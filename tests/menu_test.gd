@@ -30,15 +30,21 @@ func _controls_data() -> bool:
 	var abilities := Abilities.new()
 	abilities.air_jumps = 1
 	abilities.tongue_unlocked = true
-	ok = check(_ids(Controls.visible_rows(abilities)) == ["move", "jump", "double_jump", "look_up", "look_down", "lash", "lash_walls", "lash_up", "lash_up_key", "map", "map_zoom", "pause"], "owned powers add their rows (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
+	ok = check(_ids(Controls.visible_rows(abilities)) == ["move", "jump", "double_jump", "look_up", "look_down", "lash", "lash_walls", "lash_up", "map", "map_zoom", "pause"], "owned powers add their rows (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
 	abilities.tongue_climb = true
-	ok = check(_ids(Controls.visible_rows(abilities)).has("climb") and Controls.get_row("climb")["label"] == "Hold the button to stick to a wall", "Tongue Climb adds a row that says to hold the button (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
-	ok = check(Upgrades.get_def("tongue_climb").controls == ["climb"] and Upgrades.get_def("tongue_lash").controls == ["lash", "lash_walls", "lash_up_key"], "the popups show those rows (climb; lash, destroy breakable walls and lash up)") and ok
+	ok = check(_ids(Controls.visible_rows(abilities)).has("climb") and _ids(Controls.visible_rows(abilities)).has("climb_up") and Controls.get_row("climb")["label"] == "Stick to a wall (hold to hang)", "Tongue Climb adds its rows, which say to hold the button (%s)" % [_ids(Controls.visible_rows(abilities))]) and ok
+	ok = check(Upgrades.get_def("tongue_climb").controls == ["climb", "climb_up"] and Upgrades.get_def("tongue_lash").controls == ["lash", "lash_walls", "lash_up"], "the popups show those rows (climb and climb a ceiling; lash, destroy breakable walls and lash up)") and ok
 	ok = check(Controls.get_row("lash_walls")["label"] == "Destroy breakable walls", "Tongue Lash's popup says it destroys breakable walls") and ok
 	abilities.tongue_climb = false
-	ok = check(Controls.key_groups(Controls.get_row("lash_up_key")) == [["C"]], "C lashes straight up (%s)" % [Controls.key_groups(Controls.get_row("lash_up_key"))]) and ok
+	ok = check(Controls.key_groups(Controls.get_row("climb")) == [["C"]], "C climbs (%s)" % [Controls.key_groups(Controls.get_row("climb"))]) and ok
+	ok = check(Controls.key_groups(Controls.get_row("climb_up")) == [["W", "C"], ["Up", "C"]], "a ceiling hang is W + C / Up + C (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("lash_up")) == [["W", "X"], ["Up", "X"]], "lash up is W + X / Up + X (%s)" % [Controls.key_groups(Controls.get_row("lash_up"))]) and ok
 	ok = check(Controls.key_groups(Controls.get_row("jump")) == [["Space"]], "jump is Space") and ok
+	var events := InputMap.action_get_events("climb")
+	InputMap.action_erase_events("climb")
+	ok = check(Controls.key_groups(Controls.get_row("climb")).is_empty() and Controls.key_groups(Controls.get_row("climb_up")).is_empty(), "with climb unbound neither climb row shows keys (%s)" % [Controls.key_groups(Controls.get_row("climb_up"))]) and ok
+	for event in events:
+		InputMap.action_add_event("climb", event)
 	return ok
 
 
@@ -165,6 +171,13 @@ func _pause_menu() -> bool:
 	return ok
 
 
+func _trigger(value: float) -> InputEventJoypadMotion:
+	var event := InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_TRIGGER_RIGHT
+	event.axis_value = value
+	return event
+
+
 func _popup() -> bool:
 	var ok := true
 	var world := await _world("2")
@@ -183,6 +196,20 @@ func _popup() -> bool:
 	ok = check(popup._prompt.text == "Press any key to continue", "and it says any key does") and ok
 	popup._input(_key(KEY_X))
 	ok = check(not popup.opened and not paused, "any other key (X) dismisses it and the game runs") and ok
+
+	# A trigger already down when the popup opens does not close it; a new pull does.
+	popup._input(_trigger(1.0))
+	popup.open("tongue_climb")
+	await create_timer(popup.MIN_SHOW + 0.1, true, false, true).timeout
+	popup._input(_trigger(0.9))
+	popup._input(_trigger(0.5))
+	popup._input(_trigger(1.0))
+	ok = check(popup.opened, "a trigger held since before it opened does not dismiss it") and ok
+	popup._input(_trigger(0.0))
+	popup._input(_trigger(0.4))
+	ok = check(popup.opened, "nor does a light touch") and ok
+	popup._input(_trigger(1.0))
+	ok = check(not popup.opened and not paused, "pulling R2 again dismisses it") and ok
 
 	world._announce(_gs().grant("tongue_cooldown", "0.1"))
 	await physics_frame

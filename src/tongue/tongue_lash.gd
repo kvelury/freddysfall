@@ -10,26 +10,26 @@ extends Node2D
 ## What the tip meets is dealt with as the gun's shot was: a breakable wall takes a hit
 ## (see BreakableWall), anything else stops it. One lash hits at most one thing.
 ## There is no aiming, so a player who wants to reach higher jumps first. With
-## `look_up` (Up or W) held when `lash` (B) is pressed, the tongue goes straight
-## up out of the top of his head instead, for a wall or platform above him.
-## `lash_up` (C) always lashes straight up, whatever else is held, and holding it
-## climbs as holding `lash` does (a ceiling hang with Tongue Climb).
+## `look_up` (Up or W) held when `lash` (X) or `climb` (C) is pressed, the tongue
+## goes straight up out of the top of his head instead, for a wall, platform or
+## ceiling above him.
 ##
 ## Two keys pressed "together" land a frame or two apart, and a press often
 ## comes a little before the lash can be made, so the input is lenient. A press
 ## that comes while the tongue is out, coming back, cooling down or hanging is
 ## kept for `LASH_BUFFER` seconds and made as soon as it may (one press is kept,
-## not a queue). A sideways lash turns to go up if `look_up` is pressed within
-## `UP_GRACE` seconds of it, while the tip is still going out and has hit
-## nothing.
+## not a queue, and it stays the button it was). A sideways lash turns to go up
+## if `look_up` is pressed within `UP_GRACE` seconds of it, while the tip is
+## still going out and has hit nothing.
 ##
-## With Tongue Climb (`Abilities.tongue_climb`) a tip that sticks to a plain wall
-## (or a breakable one that is still standing, or, going up, the ceiling) pulls
-## Freddy to it instead of coming back: the CLIMB phase, but only for a lash whose
-## key was held for `Abilities.climb_press`; a tap is only a lash. He hangs by the tongue
-## until the player's body lets go (a jump, the time running out, the wall
-## going), and the tongue then goes back in. The pull and the hang are
-## `MovementSim`'s, so the solver can use them later.
+## `lash` only ever attacks. `climb` does nothing until Tongue Climb
+## (`Abilities.tongue_climb`) is found; then it sends the tongue out the same way,
+## and a tip that sticks to a plain wall (or a breakable one that is still
+## standing, or, going up, the ceiling) pulls Freddy to it instead of coming
+## back: the CLIMB phase. A tip that cannot be hung from is an ordinary lash. He
+## hangs by the tongue until the player's body lets go (a jump, `climb` let go,
+## the time running out, the wall going), and the tongue then goes back in. The
+## pull and the hang are `MovementSim`'s, so the solver can use them later.
 ##
 ## It is a child of the world and uses its `current` room, `player` and
 ## `imprint`. A lash belongs to the room it was made in: leaving, dying and
@@ -62,19 +62,14 @@ const UP_GRACE := 0.1
 ## what it hit; BACK is the return; CLIMB holds the tip while Freddy hangs from it.
 enum Phase { OUT, STICK, BACK, CLIMB }
 
-## Whether a lash will climb if its tip sticks: ATTACK once the key is let go
-## before `climb_press`, CLIMB once it has been held that long (and it stays one
-## if the key is then let go), UNDECIDED in between.
-enum Intent { UNDECIDED, ATTACK, CLIMB }
-
 ## The headless tests set `scripted` and lash with `scripted_lash`.
 var scripted := false
 var scripted_lash := false
 ## The tests' stand-in for holding the look-up key when a lash is made.
 var scripted_up := false
-## The tests' stand-in for a press of `lash_up` (C): a lash straight up.
-var scripted_lash_up := false
-## The tests' stand-in for holding the lash key down.
+## The tests' stand-in for a press of `climb` (C).
+var scripted_climb := false
+## The tests' stand-in for holding down the key that made the lash.
 var scripted_held := true
 
 ## Whether a tongue is out, going or coming back.
@@ -124,20 +119,13 @@ var buffer_left := 0.0
 var _buffer_up := false
 ## Seconds since this lash was sent, for the up grace.
 var _sent_for := 0.0
-## Seconds the lash key has been held since the press behind the current or kept
-## lash, or -1 when it is not held.
-var _held_for := -1.0
-## Whether the press behind the current or kept lash was held for `climb_press`
-## at some point, so letting go afterwards (before a kept lash is made) still climbs.
-var _press_qualified := false
-## The action whose press is behind the current or kept lash (`lash` or
-## `lash_up`), so holding that key is what counts for a climb.
+## The action that made the lash now out (`lash` or `climb`), so holding that
+## key is what keeps a hang.
 var _press_action := "lash"
-## Whether the current lash will climb, as the key was held.
-var _intent := Intent.ATTACK
-## Whether the tip is stuck to something Freddy can hang from and waits, in the
-## STICK phase, for the key to be let go (a plain lash) or held long enough (a climb).
-var _awaiting_climb := false
+## The action of the press being kept.
+var _buffer_action := "lash"
+## Whether the current lash climbs if its tip sticks: it was made with `climb`.
+var _climb := false
 ## Whether the hang now going (or coming) lasts as long as the key is held
 ## (`Abilities.climb_hang_while_held`), fixed when the climb starts.
 var _hang_until_release := false
@@ -174,24 +162,25 @@ func _tongue_ready() -> bool:
 	return not active and not _player.climbing() and cooldown_left <= 0.0
 
 
-## Lashes if it may. Returns whether it did.
-func lash(upward := false) -> bool:
+## Lashes if it may, as a climb if `climb`. Returns whether it did.
+func lash(upward := false, climb := false) -> bool:
 	if not can_lash():
 		return false
 	active = true
 	direction = _player.facing
-	_send(upward)
+	_send(upward, climb)
 	return true
 
 
 ## Sends the tongue out from the mouth, sideways or up.
-func _send(upward: bool) -> void:
+func _send(upward: bool, climb: bool) -> void:
+	_climb = climb
+	_press_action = "climb" if climb else "lash"
 	up = upward
 	_player.lashing_up = upward
 	extension = 0.0
 	_sent_for = 0.0
 	_reset_phase()
-	_intent = _decide()
 	# A lash against a wall the player is pressed to hits it at once.
 	if _hit():
 		_begin_return()
@@ -217,7 +206,7 @@ func end() -> void:
 func drop_buffer() -> void:
 	buffer_left = 0.0
 	_buffer_up = false
-	_press_qualified = false
+	_buffer_action = "lash"
 
 
 ## Removes the tongue, the wait for the next lash and any kept press.
@@ -231,8 +220,6 @@ func clear() -> void:
 		_player.lashing_up = false
 	extension = 0.0
 	_reset_phase()
-	_held_for = -1.0
-	_press_qualified = false
 	cooldown_left = 0.0
 	queue_redraw()
 
@@ -249,83 +236,65 @@ func _physics_process(delta: float) -> void:
 		end()
 		drop_buffer()
 		return
-	var pressed_up := scripted_lash_up if scripted else Input.is_action_just_pressed("lash_up")
-	var pressed_side := scripted_lash if scripted else Input.is_action_just_pressed("lash")
-	var pressed := pressed_up or pressed_side
+	var pressed_climb := scripted_climb if scripted else Input.is_action_just_pressed("climb")
+	var pressed_lash := scripted_lash if scripted else Input.is_action_just_pressed("lash")
 	var looking_up := scripted_up if scripted else Input.is_action_pressed("look_up")
-	var upward := pressed_up or looking_up
 	scripted_lash = false
-	scripted_lash_up = false
-	if pressed:
-		_press_action = "lash_up" if pressed_up else "lash"
-	var held := _held_now()
-	if pressed:
-		_press_qualified = false
-	if pressed and held:
-		_held_for = 0.0
-	elif held:
-		_held_for = _held_for + delta if _held_for >= 0.0 else 0.0
-	else:
-		_held_for = -1.0
-	if held and _held_for >= GameState.abilities.climb_press - TongueMotion.EPSILON:
-		_press_qualified = true
-	if active and _intent == Intent.UNDECIDED:
-		_intent = _decide()
-		if _intent == Intent.CLIMB:
-			_log("Climb: X held %.2f s" % _held_for)
-		elif _intent == Intent.ATTACK:
-			_log("Lash only: X let go before %.2f s" % GameState.abilities.climb_press)
+	scripted_climb = false
+	if pressed_climb and not GameState.abilities.tongue_climb:
+		_log("Climb dropped: no Tongue Climb")
+		pressed_climb = false
+	# Both on one tick: the climb is the one made.
+	var pressed := pressed_lash or pressed_climb
 	if active and not up and _player.facing != direction:
 		end()
 	if active and not up and phase == Phase.OUT and _sent_for < UP_GRACE - 0.001 and looking_up and _lash_allowed():
 		# Look-up came a moment after the lash: it goes up after all.
-		_log("Lash turned up, look-up %d ticks after X" % (roundi(_sent_for * 60.0) + 1))
-		_send(true)
+		_log("%s turned up, look-up %d ticks after the press" % [_noun(_press_action), roundi(_sent_for * 60.0) + 1])
+		_send(true, _climb)
 	if not active:
 		cooldown_left = maxf(cooldown_left - delta, 0.0)
 	else:
 		_move(delta)
 		_sent_for += delta
+	var action := "climb" if pressed_climb else "lash"
 	if not _lash_allowed():
 		if pressed and GameState.abilities.tongue_unlocked:
-			_log("Lash dropped: not in control")
+			_log("%s dropped: not in control" % _noun(action))
 		elif buffer_left > 0.0:
-			_log("Kept lash dropped: not in control")
+			_log("Kept %s dropped: not in control" % _noun(_buffer_action).to_lower())
 		drop_buffer()
 	elif pressed:
 		var why := _busy_reason()
-		if lash(upward):
+		if lash(looking_up, pressed_climb):
 			# The fresh press is the one kept now: an older one is used up with it.
 			drop_buffer()
-			_log("Lash %s · look-up held: %s" % ["UP" if upward else "side", _yes(upward)])
+			_log("%s %s · look-up held: %s" % [_noun(action), "UP" if looking_up else "side", _yes(looking_up)])
 		else:
 			buffer_left = LASH_BUFFER
-			_buffer_up = upward
-			_log("Lash kept (%s) · look-up held: %s" % [why, _yes(upward)])
+			_buffer_up = looking_up
+			_buffer_action = action
+			_log("%s kept (%s) · look-up held: %s" % [_noun(action), why, _yes(looking_up)])
 	elif buffer_left > 0.0:
 		var aim := _buffer_up or looking_up
-		if lash(aim):
+		var kept := _noun(_buffer_action).to_lower()
+		if lash(aim, _buffer_action == "climb"):
 			drop_buffer()
-			_log("Kept lash made %s · look-up held: %s" % ["UP" if aim else "side", _yes(upward)])
+			_log("Kept %s made %s · look-up held: %s" % [kept, "UP" if aim else "side", _yes(looking_up)])
 		else:
 			buffer_left = maxf(buffer_left - delta, 0.0)
 			if buffer_left <= 0.0:
-				_log("Kept lash ran out (%s)" % _busy_reason())
+				_log("Kept %s ran out (%s)" % [kept, _busy_reason()])
 
 
-## Whether the key behind the lash (`lash` or `lash_up`) is down now.
+## Whether the key that made the lash (`lash` or `climb`) is down now.
 func _held_now() -> bool:
 	return scripted_held if scripted else Input.is_action_pressed(_press_action)
 
 
-## What a lash will do if its tip sticks, from how long the key has been held.
-func _decide() -> Intent:
-	var need := GameState.abilities.climb_press
-	if need <= 0.0 or _press_qualified:
-		return Intent.CLIMB
-	if not _held_now():
-		return Intent.ATTACK
-	return Intent.CLIMB if maxf(_held_for, 0.0) >= need - TongueMotion.EPSILON else Intent.UNDECIDED
+## "Climb" or "Lash", for the lash input readout.
+static func _noun(action: String) -> String:
+	return "Climb" if action == "climb" else "Lash"
 
 
 ## With the dev tools' Show lash input on, says `text` in the toast line.
@@ -367,10 +336,10 @@ func _draw() -> void:
 
 
 ## The length the tongue is drawn at, in pixels from the front of the body. It is
-## `extension`, except while a climb is coming or happening: then it ends
+## `extension`, except during a climb: then it ends
 ## `CLIMB_OVERHANG` past the face of the wall or ceiling, so it always shows.
 func drawn_length() -> float:
-	if not (phase == Phase.CLIMB or _awaiting_climb):
+	if phase != Phase.CLIMB:
 		return extension
 	var reach: float
 	if up:
@@ -417,7 +386,6 @@ func _reset_phase() -> void:
 	_struck = false
 	_climbable = false
 	_struck_wall = false
-	_awaiting_climb = false
 	_hang_until_release = false
 
 
@@ -425,17 +393,7 @@ func _reset_phase() -> void:
 ## holds there first; otherwise it turns for home. A lash that hits at once, with
 ## nothing out, has nothing to stick.
 func _begin_return() -> void:
-	if _intent == Intent.CLIMB and _try_climb():
-		return
-	if _intent == Intent.UNDECIDED and _can_climb_here():
-		# Held, but not yet long enough: the tip stays stuck until the key is let go
-		# (a plain lash) or held long enough (a climb).
-		phase = Phase.STICK
-		_time = 0.0
-		_awaiting_climb = true
-		_stuck_tip = tip()
-		_stuck_at = _stuck_tip.y if up else _stuck_tip.x
-		_stuck_face = _find_face(_stuck_tip)
+	if _climb and _try_climb():
 		return
 	if _struck and extension > 0.0 and GameState.abilities.tongue_stick > 0.0:
 		phase = Phase.STICK
@@ -443,17 +401,6 @@ func _begin_return() -> void:
 		_stuck_at = tip().y if up else tip().x
 		return
 	_start_back()
-
-
-## Whether the tip stuck to something he could hang from, with the power-up and
-## the switch for that surface on.
-func _can_climb_here() -> bool:
-	var abilities := GameState.abilities
-	if not abilities.tongue_climb or not _struck or not _climbable:
-		return false
-	if _struck_wall and not abilities.climb_breakable:
-		return false
-	return not (up and not abilities.climb_ceiling)
 
 
 ## With Tongue Climb, a tip that stuck to something Freddy can hang from pulls him
@@ -529,26 +476,11 @@ func _move(delta: float) -> void:
 			return
 		Phase.STICK:
 			_time += delta
-			if _awaiting_climb and _intent == Intent.CLIMB:
-				_awaiting_climb = false
-				# From where the tip stuck, not from where Freddy has since moved.
-				if not _try_climb(_stuck_tip):
-					_start_back()
-				return
-			if _awaiting_climb and _intent == Intent.ATTACK:
-				# Let go: an ordinary lash, its stick counted from the strike.
-				_awaiting_climb = false
-				_release_wall()
 			# The tip stays where it hit even if the player moves.
 			if up:
 				extension = maxf(0.0, _player.global_position.y - _stuck_at - FRONT)
 			else:
 				extension = maxf(0.0, float(direction) * (_stuck_at - _player.global_position.x) - FRONT)
-			if _awaiting_climb:
-				if not _surface_holds():
-					_awaiting_climb = false
-					_start_back()
-				return
 			if _time >= abilities.tongue_stick - TongueMotion.EPSILON:
 				_start_back()
 			return
@@ -604,8 +536,8 @@ func _hit() -> bool:
 		_struck_wall = true
 		var abilities := GameState.abilities
 		# A stick that can become a hang holds the breaking hit back until the
-		# tongue lets go; a tap, or a lash that cannot stick, breaks it now.
-		var can_hang := abilities.tongue_climb and abilities.climb_breakable and _intent != Intent.ATTACK and not (up and not abilities.climb_ceiling)
+		# tongue lets go; a plain lash, or one that cannot stick, breaks it now.
+		var can_hang := abilities.tongue_climb and abilities.climb_breakable and _climb and not (up and not abilities.climb_ceiling)
 		if due and can_hang:
 			_doomed_wall = wall
 			_climbable = true
@@ -644,16 +576,14 @@ func _hit() -> bool:
 ## back in, with nothing given back. Numbers (the hold, the pull) apply from the
 ## next climb.
 func _reconcile_abilities() -> void:
+	if _buffer_action == "climb" and not GameState.abilities.tongue_climb:
+		drop_buffer()
 	if not active:
 		return
 	var abilities := GameState.abilities
 	if not abilities.tongue_unlocked:
 		_player.cancel_climb()
 		clear()
-		return
-	if _awaiting_climb and not _can_climb_here():
-		_awaiting_climb = false
-		_start_back()
 		return
 	if phase != Phase.CLIMB:
 		return

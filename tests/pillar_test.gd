@@ -117,7 +117,6 @@ func _play() -> bool:
 	var player: Player = world.get_node("Player")
 	var tongue: Node = world.get_node("TongueLash")
 	tongue.scripted = true
-	tongue.scripted_held = false
 	state.abilities.tongue_unlocked = true
 	var room: Room = world.current
 	_put(world, Vector2i(20, 16))

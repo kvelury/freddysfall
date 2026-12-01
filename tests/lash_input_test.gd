@@ -1,6 +1,6 @@
 extends TestCase
 
-## How lenient the lash key is, so jump, climb and lash can be chained fast
+## How lenient the lash and climb keys are, so jump, climb and lash can be chained fast
 ## (tests/fixtures/worlds/climb). A press that comes while the tongue is out,
 ## coming back, cooling down or hanging is kept for `TongueLash.LASH_BUFFER` and
 ## made as soon as it may, with look-up held at the press or at the moment it
@@ -43,7 +43,7 @@ func _run() -> void:
 	ok = await _buffer(world, player, tongue) and ok
 	ok = await _late_up(world, player, tongue) and ok
 	ok = await _climb_chain(world, player, tongue, ab) and ok
-	ok = await _kept_hold(world, tongue, ab) and ok
+	ok = await _kept_climb(world, player, tongue, ab) and ok
 	ok = await _stale(world, player, tongue) and ok
 	ok = await _modal(world, tongue) and ok
 	ok = await _fresh_press(world, tongue, ab) and ok
@@ -52,26 +52,25 @@ func _run() -> void:
 	finish("LASH INPUT", ok)
 
 
-## A kept press remembers that it was held for `climb_press` even if X is let go
-## before the lash is made; one let go too early stays a plain lash.
-func _kept_hold(world: Node, tongue: Node, ab: Abilities) -> bool:
+## A kept press stays the button it was: a kept climb is made as a climb, and a
+## kept lash never climbs.
+func _kept_climb(world: Node, player: Player, tongue: Node, ab: Abilities) -> bool:
 	var ok := true
-	var was := ab.climb_press
-	ab.climb_press = 0.05
-	for c in [[4, true, "held for the hold and let go before the kept lash is made, it still climbs"], [1, false, "let go before the hold, the kept lash is a plain lash"]]:
-		_put(world)
-		tongue.scripted_held = false
+	ab.tongue_climb = true
+	for climbing: bool in [true, false]:
+		_put(world, Vector2i(17, 12), 1)
 		await _press(tongue)
 		await until(func() -> bool: return tongue.phase == BACK, 60)
 		await ticks(5)
-		tongue.scripted_held = true
-		await _press(tongue)
-		await ticks(c[0] - 1)
-		tongue.scripted_held = false
-		var got := await until(func() -> bool: return tongue.active and tongue.phase == 0, 20)
-		ok = check(got >= 0 and (tongue._intent == 2) == c[1], "a kept press " + c[2]) and ok
-	ab.climb_press = was
-	tongue.scripted_held = true
+		if climbing:
+			await _press_climb(tongue)
+		else:
+			await _press(tongue)
+		ok = check(tongue.buffer_left > 0.0, "a press while the tongue comes back is kept") and ok
+		var got := await until(func() -> bool: return player.hanging(), 40)
+		ok = check((got >= 0) == climbing, "a kept %s %s" % ["climb" if climbing else "lash", "is made as a climb" if climbing else "does not climb"]) and ok
+	ab.tongue_climb = false
+	_put(world)
 	return ok
 
 
@@ -90,6 +89,12 @@ func _put(world: Node, cell := Vector2i(15, 16), facing := -1) -> void:
 ## Presses lash for one tick.
 func _press(tongue: Node) -> void:
 	tongue.scripted_lash = true
+	await physics_frame
+
+
+## Presses climb for one tick.
+func _press_climb(tongue: Node) -> void:
+	tongue.scripted_climb = true
 	await physics_frame
 
 
@@ -185,8 +190,8 @@ func _climb_chain(world: Node, player: Player, tongue: Node, ab: Abilities) -> b
 	ab.climb_hang_while_held = false # these cases time the hang (the dev-tools setting)
 	# Wall: lash pressed (with look-up) the tick before the jump off.
 	_put(world, Vector2i(17, 12), 1)
-	await _press(tongue)
-	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "a lash at the pillar hangs him from it") and ok
+	await _press_climb(tongue)
+	ok = check(await until(func() -> bool: return player.hanging(), 60) >= 0, "a climb at the pillar hangs him from it") and ok
 	tongue.scripted_up = true
 	await _press(tongue)
 	ok = check(player.hanging() and tongue.buffer_left > 0.0, "a lash while hanging is kept") and ok
@@ -200,7 +205,7 @@ func _climb_chain(world: Node, player: Player, tongue: Node, ab: Abilities) -> b
 
 	# Wall: lash and jump on the same tick.
 	_put(world, Vector2i(17, 12), 1)
-	await _press(tongue)
+	await _press_climb(tongue)
 	await until(func() -> bool: return player.hanging(), 60)
 	tongue.scripted_up = true
 	player.scripted_jump_pressed = true
@@ -213,8 +218,8 @@ func _climb_chain(world: Node, player: Player, tongue: Node, ab: Abilities) -> b
 	# Ceiling: the drop by jump pulls it in too.
 	_put(world, Vector2i(7, 16), 1)
 	tongue.scripted_up = true
-	await _press(tongue)
-	ok = check(await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60) >= 0, "an up-lash hangs him from the slab") and ok
+	await _press_climb(tongue)
+	ok = check(await until(func() -> bool: return player.hanging() and player.climbing_ceiling(), 60) >= 0, "an up climb hangs him from the slab") and ok
 	player.scripted_jump_pressed = true
 	await _press(tongue)
 	ok = check(not player.climbing() and not tongue.active, "a jump and a lash under the slab: he drops, the tongue in") and ok
@@ -224,7 +229,7 @@ func _climb_chain(world: Node, player: Player, tongue: Node, ab: Abilities) -> b
 
 	# A hang that runs out still lets the tongue ease back.
 	_put(world, Vector2i(17, 12), 1)
-	await _press(tongue)
+	await _press_climb(tongue)
 	await until(func() -> bool: return player.hanging(), 60)
 	await until(func() -> bool: return not player.climbing(), 60)
 	ok = check(tongue.active and tongue.phase == BACK, "when the hang runs out the tongue comes back as before") and ok
@@ -264,12 +269,12 @@ func _stale(world: Node, player: Player, tongue: Node) -> bool:
 
 ## Lets go of every key the real-key cases press.
 func _release_keys() -> void:
-	for action in ["jump", "lash", "look_up", "move_left", "move_right"]:
+	for action in ["jump", "lash", "climb", "look_up", "move_left", "move_right"]:
 		Input.action_release(action)
 
 
 ## The real keys, not the scripted stand-ins: jump, and in the air look-up and
-## lash in any order a player presses them (steering too) lash up, and holding
+## lash (or climb) in any order a player presses them (steering too) lash up, and holding
 ## look-up in the air shows the up-lash picture before the lash is made.
 func _air_keys(world: Node, player: Player, tongue: Node) -> bool:
 	var ok := true
@@ -277,28 +282,32 @@ func _air_keys(world: Node, player: Player, tongue: Node) -> bool:
 	tongue.scripted = false
 	# [label, ticks look-up is held before X (-1: one tick after), steering key]
 	var cases := [["look-up held, then X", 5, ""], ["look-up and X on one tick", 0, ""], ["X, then look-up a tick later", -1, ""], ["steering right", 5, "move_right"], ["steering left", 5, "move_left"]]
-	for c in cases:
-		_put(world, Vector2i(12, 16), 1)
-		_release_keys()
-		await ticks(2)
-		Input.action_press("jump")
-		if c[2] != "":
-			Input.action_press(c[2])
-		await ticks(14)
-		var air := not player.is_on_floor()
-		if c[1] > 0:
-			Input.action_press("look_up")
-			await ticks(c[1])
-			ok = check(player.animator.pose == PlayerAnimator.Pose.LASH_UP and not tongue.active, "%s: in the air, look-up shows the up-lash picture before the lash" % c[0]) and ok
-		elif c[1] == 0:
-			Input.action_press("look_up")
-		Input.action_press("lash")
-		await physics_frame
-		if c[1] < 0:
-			Input.action_press("look_up")
-		await ticks(2)
-		ok = check(air and tongue.active and tongue.up and player.animator.pose == PlayerAnimator.Pose.LASH_UP, "%s: in the air, the lash goes up (air %s, up %s)" % [c[0], air, tongue.up]) and ok
-		_release_keys()
+	var ab: Abilities = root.get_node("GameState").abilities
+	for button: String in ["lash", "climb"]:
+		ab.tongue_climb = button == "climb"
+		for c in cases:
+			_put(world, Vector2i(12, 16), 1)
+			_release_keys()
+			await ticks(2)
+			Input.action_press("jump")
+			if c[2] != "":
+				Input.action_press(c[2])
+			await ticks(14)
+			var air := not player.is_on_floor()
+			if c[1] > 0:
+				Input.action_press("look_up")
+				await ticks(c[1])
+				ok = check(player.animator.pose == PlayerAnimator.Pose.LASH_UP and not tongue.active, "%s: in the air, look-up shows the up-lash picture before the %s" % [c[0], button]) and ok
+			elif c[1] == 0:
+				Input.action_press("look_up")
+			Input.action_press(button)
+			await physics_frame
+			if c[1] < 0:
+				Input.action_press("look_up")
+			await ticks(2)
+			ok = check(air and tongue.active and tongue.up and player.animator.pose == PlayerAnimator.Pose.LASH_UP, "%s: in the air, the %s goes up (air %s, up %s)" % [c[0], button, air, tongue.up]) and ok
+			_release_keys()
+	ab.tongue_climb = false
 	player.scripted = true
 	tongue.scripted = true
 	_put(world)
@@ -326,11 +335,14 @@ func _readout(world: Node, player: Player, tongue: Node) -> bool:
 	await _press(tongue)
 	ok = check(tongue.last_log.begins_with("Lash kept (tongue out)") and tongue.last_log.contains("look-up held: no"), "a kept press says why (%s)" % tongue.last_log) and ok
 	await until(func() -> bool: return tongue.active and not tongue.up, 40)
-	ok = check(tongue.last_log.begins_with("Kept lash made side") or tongue.last_log.begins_with("Kept lash ran out") or tongue.last_log.begins_with("Climb:") or tongue.last_log.begins_with("Lash only"), "and what came of it (%s)" % tongue.last_log) and ok
+	ok = check(tongue.last_log.begins_with("Kept lash made side") or tongue.last_log.begins_with("Kept lash ran out"), "and what came of it (%s)" % tongue.last_log) and ok
 	player.input_enabled = false
 	await _press(tongue)
 	ok = check(tongue.last_log == "Lash dropped: not in control", "a press with no control is said to be dropped (%s)" % tongue.last_log) and ok
 	player.input_enabled = true
+	_put(world)
+	await _press_climb(tongue)
+	ok = check(tongue.last_log == "Climb dropped: no Tongue Climb", "a climb without the power is said to be dropped (%s)" % tongue.last_log) and ok
 	ok = check(session.set_lash_log(world, false).is_empty() and not session.lash_log_active(), "and it turns off") and ok
 	tongue.last_log = ""
 	_put(world)

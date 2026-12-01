@@ -18,6 +18,8 @@ var _view: ControlsView
 ## Seconds it has been open, counted in frames (it runs while the game is
 ## paused, and slow motion does not stretch it).
 var _open_for := 0.0
+## The triggers that are down (`Controls.pulls_trigger`).
+var _triggers := {}
 
 
 func _ready() -> void:
@@ -104,7 +106,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not opened or not Controls.dismisses(event):
+	# Seen while closed too, so a trigger already held does not close it.
+	var pulled := Controls.pulls_trigger(event, _triggers)
+	if not opened or not (pulled or Controls.dismisses(event)):
 		return
 	get_viewport().set_input_as_handled()
 	if _open_for >= MIN_SHOW:
