@@ -9,6 +9,9 @@ extends Node2D
 var def: EntityDef
 var _age := 0.0
 var _lift := 0.0
+## Off for the shape capture (`tools/pixel_check.sh --shapes`).
+var sparkles := true
+var _sparkle_frame := -1
 
 
 func _init(entity: EntityDef = null) -> void:
@@ -39,9 +42,15 @@ func _process(delta: float) -> void:
 	if lift != _lift:
 		_lift = lift
 		queue_redraw()
+	var frame := int(_age * Pickup.SPARKLE_FPS)
+	if frame != _sparkle_frame:
+		_sparkle_frame = frame
+		queue_redraw()
 
 
 ## A red heart, 1.5 times the HUD's, bobbing, centred on the bob point, so it
 ## reads as the heart it becomes.
 func _draw() -> void:
+	if sparkles:
+		Pickup.draw_sparkles(self, Vector2(0.0, -Token.RAISE), _age, Color(1.0, 0.75, 0.8))
 	PixelArt.draw(self, "pip", Vector2(0.0, _lift - Token.RAISE), Palette.RED)

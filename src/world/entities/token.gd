@@ -14,6 +14,9 @@ const RAISE := float(Grid.CELL) * 0.5
 var def: EntityDef
 var _age := 0.0
 var _lift := 0.0
+## Off for the shape capture (`tools/pixel_check.sh --shapes`).
+var sparkles := true
+var _sparkle_frame := -1
 
 
 func _init(entity: EntityDef = null) -> void:
@@ -44,12 +47,18 @@ func _process(delta: float) -> void:
 	if lift != _lift:
 		_lift = lift
 		queue_redraw()
+	var frame := int(_age * Pickup.SPARKLE_FPS)
+	if frame != _sparkle_frame:
+		_sparkle_frame = frame
+		queue_redraw()
 
 
 ## A solid gold diamond that bobs, so it reads apart from the hollow upgrade
 ## pickup. It is the flying token's 11 x 12 picture, as wide as a room's health
 ## pip.
 func _draw() -> void:
+	if sparkles:
+		Pickup.draw_sparkles(self, Vector2(0.0, -RAISE), _age, Color(1.0, 0.9, 0.5))
 	PixelArt.draw(self, "flying_token", Vector2(0.0, _lift - RAISE), Palette.GOLD)
 
 
