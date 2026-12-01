@@ -148,7 +148,7 @@ tools/validate.sh --strict-ledges  # a ledge nobody reaches is an error too, unl
 tools/solver_diff.sh <ref>     # what the solver works out at <ref> against the working tree; empty when they agree
 tools/render.sh [ids]          # geometry-only PNGs of rooms and the world map in build/renders/ (*_preview.png), no solve
 tools/render.sh --solve [ids]  # OPTIONAL: solve first and mark what the solver reaches
-tools/level_images.sh          # redraw docs/level-images/ (a PNG per room + world.png); CI does this on PRs that touch rooms
+tools/level_images.sh          # redraw docs/level-images/ (a PNG per room + world.png); run it after every room change and commit the result
 godot --headless --path . --script tools/make_icon.gd   # rewrite icon.svg (the favicon) from Freddy's standing picture
 tools/snap.sh <id>             # a real in-game frame of a room (opens a window; run on your own machine)
 tools/pixel_check.sh           # draws scenarios with a renderer: every world pixel on the grid, equal to the 320x180 baseline
@@ -303,7 +303,7 @@ What the existing code does, so new code reads the same:
 
 ### Recipes
 
-- **A new room.** Add `data/rooms/<id>.txt` and its entry in `data/world.json`; follow `AGENTS.md`; run `tools/render.sh <id>` (geometry only) and playtest it (`?dev=1&room=<id>`); add a test only if the room has behaviour of its own. The solver (`tools/validate.sh`) is optional.
+- **A new room.** Add `data/rooms/<id>.txt` and its entry in `data/world.json`; follow `AGENTS.md`; run `tools/render.sh <id>` (geometry only), then `tools/level_images.sh` and commit `docs/level-images/` and playtest it (`?dev=1&room=<id>`); add a test only if the room has behaviour of its own. The solver (`tools/validate.sh`) is optional.
 - **A new glyph.** One line in `Tiles.TABLE` with its flags; then whatever reads that flag (`RoomInfo`, `RoomParser`, `Room`, the renderer, the solver). The glyph table in `data/rooms/AGENTS.md` and the design doc.
 - **A new legend kind** (like `token`). A subclass of `EntityKind` in `src/world/kinds/` and a line in `Entities._ensure`: it says its keys, its flag, when it is still in the room, the node it builds, the rect a body touches and what the solver does on reaching it. A kind drawn across many cells also needs the room parser's placement. Then `entity_test`.
 - **A new exit rule.** A line in `ExitRules.RULES` and a case in `ExitRules.met` (taking flags, never `GameState`), and `problem` if some rooms cannot use it.

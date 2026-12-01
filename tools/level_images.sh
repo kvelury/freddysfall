@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 # tools/level_images.sh
 #   Redraws docs/level-images/: room_<id>.png for every room and world.png for the map.
 #   Geometry only (tools/render.sh, no solve), enlarged with sharp pixels (4x rooms, 3x map)
-#   so they can be marked up on a tablet. CI runs this on pull requests that touch rooms.
+#   so they can be marked up on a tablet. Run it after every room change and commit the result.
 tools/render.sh >/dev/null 2>&1 || true
 python3 -c 'import PIL' 2>/dev/null || python3 -m pip install --quiet pillow
 rm -rf docs/level-images
