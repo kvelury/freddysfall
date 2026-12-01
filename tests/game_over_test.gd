@@ -26,14 +26,14 @@ func _run() -> void:
 	player.scripted = true
 	ok = check(not over.visible and not over.active, "the screen is not up in play") and ok
 
-	# With a pip, a death is the shatter and a respawn, with no screen.
+	# With more than the last hit point, a death is the shatter and a respawn, with no screen.
 	state.health = 2
 	state.max_health = 2
 	world._die()
 	await create_timer(0.9).timeout
 	ok = check(not over.visible and state.health == 1 and not world.is_busy(), "dying with a pip left shows no Game Over") and ok
 
-	# On the last heart, it blinks out, the screen comes up and waits.
+	# On the last half heart, it blinks out, the screen comes up and waits.
 	state.health = 1
 	state.max_health = 2
 	world._die()

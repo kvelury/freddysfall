@@ -28,7 +28,7 @@ func _run() -> void:
 	_layout(hud)
 
 	check(hud.layer == 9 and hud.scale == Vector2.ONE * float(Display.RENDER_SCALE), "the HUD is a UI layer under the map, drawn at the render scale")
-	check(hud.shown_tokens == 0 and hud.shown_max == B and hud.shown_health == B and not hud.busy(), "a new game shows no diamonds and the base hearts, full")
+	check(hud.shown_tokens == 0 and hud.shown_max == B and hud.shown_health == B * 2 and not hud.busy(), "a new game shows no diamonds and the base hearts, full")
 	check(hud.to_ui(world.camera.position) == Vector2(160, 90), "the camera's centre is the middle of the UI (%s)" % hud.to_ui(world.camera.position))
 
 	# A token flies in, and only counts when it lands.
@@ -69,7 +69,7 @@ func _run() -> void:
 	await process_frame
 	var pip: Node2D = _things(world.current, "HealthPip")[0]
 	world._collect(pip)
-	check(state.max_health == B + 1 and state.health == B + 1, "a pip makes the frame a heart longer and full")
+	check(state.max_health == B + 1 and state.health == (B + 1) * 2, "a pip makes the frame a heart longer and full")
 	check(hud.flights.size() == 1 and hud.flights[0]["kind"] == &"pip" and hud.flights[0]["to"] == hud.pip_centre(B), "it flies to the new heart")
 	check(hud.shown_max == B, "the frame waits for it")
 	var grew := false
@@ -78,18 +78,26 @@ func _run() -> void:
 		grew = grew or hud._grow >= 0.0
 		if not hud.busy():
 			break
-	check(grew and hud.shown_max == B + 1 and hud.shown_health == B + 1, "the frame grows a heart and it fills")
+	check(grew and hud.shown_max == B + 1 and hud.shown_health == (B + 1) * 2, "the frame grows a heart and it fills")
 
-	# A death empties a pip; the bar keeps its length.
+	# A death empties half a heart; the bar keeps its length.
 	state.max_health = 4
-	state.health = 4
+	state.health = 8
 	hud.sync()
-	check(hud.shown_max == 4 and hud.shown_health == 4 and not hud.busy(), "a sync shows the state at once")
+	check(hud.shown_max == 4 and hud.shown_health == 8 and not hud.busy(), "a sync shows the state at once")
 	state.spend_health()
 	await process_frame
-	check(state.health == 3 and state.max_health == 4, "spending a pip keeps the bar's length")
-	check(hud.shown_health == 3 and hud._effects.has("p3"), "the last full pip blinks out")
+	check(state.health == 7 and state.max_health == 4, "a death keeps the bar's length")
+	check(hud.shown_health == 7 and hud._effects.has("p3") and hud._effects["p3"]["was"] == 2 and not hud._effects.has("p2"), "only the last heart blinks, from full")
+	hud._effects["p3"]["left"] = hud.BLINK_STEP * 1.5
+	check(hud.heart_look(3)[0] == "hud_heart_empty", "on the blink it shows full")
+	hud._effects["p3"]["left"] = hud.BLINK_STEP * 0.5
+	check(hud.heart_look(3)[0] == "hud_heart_half", "and off it shows the half left")
 	await _settle(hud)
+	check(hud.heart_look(3)[0] == "hud_heart_half" and hud.heart_look(2)[0] == "hud_heart_empty", "then it stays half")
+	state.spend_health(false)
+	await _settle(hud)
+	check(state.health == 6 and hud.heart_look(3)[0] == "hud_heart", "a whole-heart hit empties the half")
 
 	# Dying in a save room puts the player back there without a refill.
 	state.health = 1
@@ -99,20 +107,20 @@ func _run() -> void:
 	check(state.health == 1, "respawning in a save room is not entering it")
 	# Entering one fills the bar, a pip at a time.
 	world._place_in("s1")
-	check(state.health == 4, "entering a save room refills every pip")
+	check(state.health == 8, "entering a save room refills every pip")
 	await process_frame
 	await process_frame
-	check(hud.shown_health > 1 and hud.shown_health < 4, "the pips fill one at a time (%d)" % hud.shown_health)
+	check(hud.shown_health > 1 and hud.shown_health < 8, "the pips fill one at a time (%d)" % hud.shown_health)
 	await _settle(hud)
-	check(hud.shown_health == 4, "until the bar is full")
+	check(hud.shown_health == 8, "until the bar is full")
 
 	# Loads and dev edits keep the length at least the hearts held.
 	state.load_dict({"health": 3})
-	check(state.max_health == 3 + B and state.health == 3 + B, "an old save without a base heart gets them, full")
+	check(state.max_health == 3 + B and state.health == (3 + B) * 2, "an old save without a base heart gets them, full")
 	state.load_dict({"health_base": B, "health": 2, "max_health": 5})
-	check(state.max_health == 5 and state.health == 2, "a save keeps its length and its fill")
+	check(state.max_health == 5 and state.health == 4, "a save keeps its length and its fill")
 	state.set_loadout({"abilities": state.abilities.to_dict(), "tokens": 0, "health": 6, "max_health": 2})
-	check(state.max_health == 6, "a loadout with more hearts than its frame lengthens it")
+	check(state.max_health == 3, "a loadout with more hearts than its frame lengthens it")
 
 	world.free()
 	print("HUD pass" if passed() else "HUD fail")

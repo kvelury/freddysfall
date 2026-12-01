@@ -114,6 +114,14 @@ func _run() -> void:
 	panel._classic.button_pressed = false
 	check(not session.classic_imprint, "and turns off again")
 	check(not session.status_line().contains("classic"), "with the status line clear of it")
+	check(panel._half_hearts != null and panel._half_hearts.button_pressed and session.half_hearts_active(), "the half hearts switch is on the Player tab, on")
+	panel._half_hearts.button_pressed = false
+	check(not session.half_hearts_active(), "turning it off reaches the session")
+	panel.close_panel()
+	panel.open_panel()
+	check(not panel._half_hearts.button_pressed, "and the switch shows it when the panel opens again")
+	panel._half_hearts.button_pressed = true
+	check(session.half_hearts_active(), "and turns on again")
 	check(panel._token_marks != null and not panel._token_marks.button_pressed and not session.token_marks, "the token marks switch is on the Player tab, off")
 	panel._token_marks.button_pressed = true
 	check(session.token_marks and session.status_line().contains("token marks"), "turning it on reaches the session, and the status line")
@@ -140,6 +148,7 @@ func _run() -> void:
 			continue
 		check(_fold_of(placed) == panel._sections[controls[key]["section"]].get_parent(), "%s is in its %s section" % [key, controls[key]["section"]])
 	check(_fold_of(panel._wall) == panel._sections["lash"].get_parent(), "wall strength is in the Tongue Lash section")
+	check(_fold_of(panel._half_hearts) == panel._sections["resources"].get_parent(), "half hearts is in the tokens and hearts section")
 	check(_fold_of(panel._classic) == panel._sections["imprint"].get_parent(), "Classic Imprint is in the Imprint section")
 	check(_fold_of(panel._slow) == panel._sections["debug"].get_parent() and _fold_of(panel._token_marks) == panel._sections["debug"].get_parent(), "the view switches are in the Debug view section")
 	var lash_fold: FoldableContainer = panel._sections["lash"].get_parent()

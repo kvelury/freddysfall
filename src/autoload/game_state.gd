@@ -13,6 +13,8 @@ signal upgrade_granted(id: String)
 const TOKEN_CAP := Progression.TOKEN_CAP
 ## Hearts every player has from the start. Collected pips add to it.
 const BASE_HEALTH := Progression.BASE_HEALTH
+## Hit points in one heart.
+const HP_PER_HEART := Progression.HP_PER_HEART
 
 var current_room_id := ""
 var visited := {}
@@ -29,15 +31,16 @@ var tokens := 0
 ## How many tokens each 3TM holds, by its id. At three it has given its upgrade.
 var machines := {}
 ## The save room the player last entered, or "" before they have entered one.
-## Dying on the last heart puts them back at its save machine.
+## Dying on the last hit point puts them back at its save machine.
 var save_room := ""
-## Full hearts now. The player starts with one. Dying with two or more empties
-## one and puts them back on the last safe floor; dying on the last heart
-## empties it too (it blinks out) and sends them to their save room, which fills
-## every heart again. So health is 0 only for that moment, or after a dev edit.
-var health := BASE_HEALTH
-## Hearts held, full or empty: the base heart plus the pips collected. This is
-## the length of the HUD's frame. Never below 1 and never below `health`.
+## Hit points now, HP_PER_HEART to a heart. A death costs one (half a heart)
+## and puts the player back on the last safe floor; the death that takes the
+## last one sends them to their save room, which fills every heart again. So
+## health is 0 only for that moment, or after a dev edit.
+var health := BASE_HEALTH * HP_PER_HEART
+## Hearts held, full or empty: the base hearts plus the pips collected. This is
+## the length of the HUD's frame. Never below BASE_HEALTH, and always enough to
+## hold `health`.
 var max_health := BASE_HEALTH
 
 
@@ -146,7 +149,7 @@ func take_token(def: EntityDef) -> bool:
 	return true
 
 
-## Takes a health pip: one more death that goes back to the last safe floor.
+## Takes a health pip: one more heart.
 ## The HUD shows it, so there is no line.
 func take_health(def: EntityDef) -> void:
 	flags[HealthPip.flag_for(def)] = true
@@ -156,21 +159,29 @@ func take_health(def: EntityDef) -> void:
 ## One more heart in the frame, and full.
 func _add_pip() -> void:
 	max_health += 1
-	health += 1
+	health += HP_PER_HEART
 	health_changed.emit()
 
 
-## A death: one heart empties, the last one included. The frame keeps its length.
-func spend_health() -> void:
-	health = maxi(0, health - 1)
+## Hit points left of `hp` after a death. With `half_hearts` it costs one; without
+## (the dev switch) it empties the whole heart in use, a half one included.
+static func after_hit(hp: int, half_hearts := true) -> int:
+	if half_hearts:
+		return maxi(0, hp - 1)
+	return maxi(0, hp - 1 - posmod(hp - 1, HP_PER_HEART))
+
+
+## A death. The frame keeps its length.
+func spend_health(half_hearts := true) -> void:
+	health = after_hit(health, half_hearts)
 	health_changed.emit()
 
 
 ## A save room fills every heart again.
 func refill_health() -> void:
-	if health == max_health:
+	if health == max_health * HP_PER_HEART:
 		return
-	health = max_health
+	health = max_health * HP_PER_HEART
 	health_changed.emit()
 
 
@@ -257,7 +268,7 @@ func set_loadout(loadout: Dictionary) -> void:
 	abilities = Abilities.from_dict(loadout["abilities"])
 	tokens = int(loadout["tokens"])
 	health = int(loadout["health"])
-	max_health = maxi(BASE_HEALTH, maxi(health, int(loadout.get("max_health", 0))))
+	max_health = maxi(BASE_HEALTH, maxi(Progression.hearts_for(health), int(loadout.get("max_health", 0))))
 	abilities_changed.emit()
 	tokens_changed.emit()
 	health_changed.emit()

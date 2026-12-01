@@ -2,8 +2,9 @@ class_name Hud
 extends CanvasLayer
 
 ## The hearts and token HUD, fixed in the top-left corner. A solid blood-red
-## rectangle holds one black heart for each hit point: a full heart is a black
-## outline with the heart red inside it and an empty one is solid black. A dark
+## rectangle holds one black heart for each heart held, two hit points apiece: a
+## full heart is a black outline with the heart red inside it, a half one is red
+## on its left side only and an empty one is solid black. A dark
 ## red shadow sits one unit up and left of the rectangle, so its bottom and right
 ## edges are clean. Hanging off the rectangle's bottom-left is a small tab of the
 ## same red with its own shadow, 4 units wider for each token carried, and a small
@@ -63,12 +64,14 @@ const SWEEP_STEP := 0.05
 ## What the HUD shows now. They catch up with GameState through the animations.
 var shown_tokens := 0
 var shown_max := 1
+## Hit points shown, GameState.HP_PER_HEART to a heart.
 var shown_health := 0
 ## Pickups on their way: {"kind": &"token" or &"pip", "from", "to", "age"}.
 var flights: Array[Dictionary] = []
 ## How far the frame has grown for the newest heart, 0 to 1, while one grows.
 var _grow := -1.0
 ## Effects by key ("t0" a token, "p3" a heart): {"kind": &"pop" or &"blink", "left": seconds}.
+## A heart's blink also has "was", the level it is losing.
 var _effects := {}
 var _sweep := 0.0
 var _canvas: Node2D
@@ -93,7 +96,7 @@ func sync() -> void:
 	_sweep = 0.0
 	shown_tokens = GameState.tokens
 	shown_max = GameState.max_health
-	shown_health = mini(GameState.health, shown_max)
+	shown_health = mini(GameState.health, shown_max * GameState.HP_PER_HEART)
 	_redraw()
 
 
@@ -163,7 +166,7 @@ func _target_max() -> int:
 
 
 func _target_health() -> int:
-	return clampi(GameState.health - _incoming(&"pip"), 0, _target_max())
+	return clampi(GameState.health - _incoming(&"pip") * GameState.HP_PER_HEART, 0, _target_max() * GameState.HP_PER_HEART)
 
 
 func _process(delta: float) -> void:
@@ -204,19 +207,30 @@ func _step_bar(delta: float) -> void:
 			shown_max += 1
 	elif shown_max < target_max:
 		_grow = 0.0
-	var target := mini(_target_health(), shown_max)
+	var per := GameState.HP_PER_HEART
+	var target := mini(_target_health(), shown_max * per)
 	if shown_health > target:
-		while shown_health > target:
-			shown_health -= 1
-			_effects["p%d" % shown_health] = {"kind": &"blink", "left": BLINK_TIME}
+		for heart in range(floori(float(target) / per), Progression.hearts_for(shown_health)):
+			var key := "p%d" % heart
+			var was := _level(shown_health, heart)
+			if _effects.has(key) and _effects[key]["kind"] == &"blink":
+				was = _effects[key]["was"]
+			_effects[key] = {"kind": &"blink", "left": BLINK_TIME, "was": was}
+		shown_health = target
 		_sweep = 0.0
 	elif shown_health < target:
-		# Pips fill one at a time, left to right.
+		# Hearts fill one at a time, left to right.
 		_sweep -= delta
 		if _sweep <= 0.0:
-			_effects["p%d" % shown_health] = {"kind": &"pop", "left": POP_TIME}
-			shown_health += 1
+			var heart := floori(float(shown_health) / per)
+			_effects["p%d" % heart] = {"kind": &"pop", "left": POP_TIME}
+			shown_health = mini(target, (heart + 1) * per)
 			_sweep = SWEEP_STEP
+
+
+## How full heart `index` is with `hp` hit points: 0 to HP_PER_HEART.
+func _level(hp: int, index: int) -> int:
+	return clampi(hp - index * GameState.HP_PER_HEART, 0, GameState.HP_PER_HEART)
 
 
 func _redraw() -> void:
@@ -239,6 +253,11 @@ func _filled(key: String, held: bool) -> bool:
 	if not _effects.has(key) or _effects[key]["kind"] != &"blink":
 		return held
 	# An emptied slot flashes its old fill on and off before it goes.
+	return _blink_on(key)
+
+
+## Whether blinking effect `key` shows the old fill this frame.
+func _blink_on(key: String) -> bool:
 	return int(floorf(_effects[key]["left"] / BLINK_STEP)) % 2 == 1
 
 
@@ -318,25 +337,39 @@ func tab_rects(slots: int) -> Array[Rect2]:
 	return rects
 
 
-## How heart `index` is drawn: the picture and its colour, from its fill
-## colour. A full heart is a black outline over a heart-red fill (see `_draw_heart`), an empty one is solid
-## black, and a landing one flashes solid white.
+## How heart `index` is drawn: the picture and its colour. A full heart is a
+## black outline over a heart-red fill and a half one the same outline over red on
+## its left side (see `_draw_heart`), an empty one is solid black, and a landing
+## one flashes solid white.
 func heart_look(index: int) -> Array:
-	var colour := _fill_colour("p%d" % index, index < shown_health)
-	if colour == EMPTY:
+	var key := "p%d" % index
+	var level := _level(shown_health, index)
+	if _effects.has(key):
+		var effect: Dictionary = _effects[key]
+		if effect["kind"] == &"pop":
+			return ["hud_heart", _flash(key)]
+		# A heart losing health flashes its old fill on and off before it goes.
+		if _blink_on(key):
+			level = effect["was"]
+	if level <= 0:
 		return ["hud_heart", INK]
-	if colour == RED:
-		return ["hud_heart_empty", INK]
-	return ["hud_heart", colour]
+	if level < GameState.HP_PER_HEART:
+		return ["hud_heart_half", INK]
+	return ["hud_heart_empty", INK]
 
 
 func _draw_heart(index: int) -> void:
 	var look := heart_look(index)
-	# A full heart is filled with the heart red under its black outline, so it
-	# reads against the darker bar.
+	var at := pip_rect(index).position
+	# The red goes under a black outline, so it reads against the darker bar.
 	if look[0] == "hud_heart_empty":
-		PixelArt.draw(_canvas, "hud_heart", pip_rect(index).position, RED)
-	PixelArt.draw(_canvas, look[0], pip_rect(index).position, look[1])
+		PixelArt.draw(_canvas, "hud_heart", at, RED)
+	elif look[0] == "hud_heart_half":
+		PixelArt.draw(_canvas, "hud_heart", at, INK)
+		PixelArt.draw(_canvas, "hud_heart_half", at, RED)
+		PixelArt.draw(_canvas, "hud_heart_empty", at, INK)
+		return
+	PixelArt.draw(_canvas, look[0], at, look[1])
 
 
 ## A pickup on its way in: gold for a token, red for a pip, with no edge. It

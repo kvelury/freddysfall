@@ -10,6 +10,8 @@ extends RefCounted
 const TOKEN_CAP := 3
 ## Hearts every player has from the start. Collected pips add to it.
 const BASE_HEALTH := 2
+## Hit points in one heart. `health` counts hit points, `max_health` hearts.
+const HP_PER_HEART := 2
 
 var visited := {}
 var abilities := Abilities.new()
@@ -20,7 +22,7 @@ var tokens := 0
 var machines := {}
 var map_zoom := MapView.MIDDLE
 var save_room := ""
-var health := BASE_HEALTH
+var health := BASE_HEALTH * HP_PER_HEART
 var max_health := BASE_HEALTH
 
 
@@ -34,13 +36,15 @@ func to_dict() -> Dictionary:
 		"map_zoom": map_zoom,
 		"save_room": save_room,
 		"health_base": BASE_HEALTH,
+		"health_unit": HP_PER_HEART,
 		"health": health,
 		"max_health": max_health,
 	}
 
 
 ## A progression read from a save. Missing and unknown keys stay at their
-## starting values, and a save from before the base heart gains it.
+## starting values, a save from before the base heart gains it, and one that
+## counted `health` in whole hearts (no `health_unit`) is turned into hit points.
 static func from_dict(data: Dictionary) -> Progression:
 	var out := Progression.new()
 	for id in data.get("visited", []):
@@ -60,14 +64,21 @@ static func from_dict(data: Dictionary) -> Progression:
 	# with the current base is unshifted. An empty dict is a new game.
 	var shift := 0 if data.is_empty() else maxi(0, BASE_HEALTH - int(data.get("health_base", 0)))
 	if data.is_empty():
-		out.health = BASE_HEALTH
-	out.health += shift
-	out.max_health = maxi(out.health, int(data.get("max_health", 0)) + shift)
+		out.health = BASE_HEALTH * HP_PER_HEART
+	elif not data.has("health_unit"):
+		out.health *= HP_PER_HEART
+	out.health += shift * HP_PER_HEART
+	out.max_health = maxi(hearts_for(out.health), int(data.get("max_health", 0)) + shift)
 	out.max_health = maxi(BASE_HEALTH, out.max_health)
-	out.health = mini(out.health, out.max_health)
+	out.health = mini(out.health, out.max_health * HP_PER_HEART)
 	var saved = data.get("abilities", {})
 	out.abilities = Abilities.from_dict(saved if saved is Dictionary else {})
 	return out
+
+
+## The fewest hearts that hold `hp` hit points.
+static func hearts_for(hp: int) -> int:
+	return ceili(float(hp) / HP_PER_HEART)
 
 
 func copy() -> Progression:

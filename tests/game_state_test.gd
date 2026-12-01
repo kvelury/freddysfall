@@ -76,19 +76,28 @@ func _tokens() -> void:
 func _health() -> void:
 	_state.reset()
 	_zero()
-	check(_state.health == GameState.BASE_HEALTH and _state.max_health == GameState.BASE_HEALTH, "a new game has the base heart")
+	var base := GameState.BASE_HEALTH
+	var per := GameState.HP_PER_HEART
+	check(per == 2 and _state.health == base * per and _state.max_health == base, "a new game has the base hearts, two hit points each")
 	_state.take_health(_def("health", "h1"))
-	check(_state.has_flag("health:h1") and _state.health == GameState.BASE_HEALTH + 1 and _state.max_health == GameState.BASE_HEALTH + 1 and _counts["health_changed"] == 1, "a pip adds a full heart to the frame")
+	check(_state.has_flag("health:h1") and _state.health == (base + 1) * per and _state.max_health == base + 1 and _counts["health_changed"] == 1, "a pip adds a full heart to the frame")
 	_state.machine_prize(_def("machine", "m1", {"prize": "health"}))
-	check(_state.health == GameState.BASE_HEALTH + 2 and _state.max_health == GameState.BASE_HEALTH + 2 and _state.flags.size() == 1, "a health 3TM adds one too, with no pickup flag")
+	check(_state.health == (base + 2) * per and _state.max_health == base + 2 and _state.flags.size() == 1, "a health 3TM adds one too, with no pickup flag")
 
 	_zero()
-	for i in 5:
+	_state.spend_health()
+	check(_state.health == (base + 2) * per - 1 and _counts["health_changed"] == 1, "a death costs half a heart")
+	_state.spend_health(false)
+	check(_state.health == (base + 1) * per, "with half hearts off it empties the heart in use, a half one included")
+	_state.spend_health(false)
+	check(_state.health == base * per, "and a full one whole")
+	for i in (base + 2) * per:
 		_state.spend_health()
-	check(_state.health == 0 and _state.max_health == GameState.BASE_HEALTH + 2 and _counts["health_changed"] == 5, "deaths empty hearts to zero and the frame keeps its length")
+	check(_state.health == 0 and _state.max_health == base + 2, "deaths empty hearts to zero and the frame keeps its length")
+	check(_state.after_hit(1, false) == 0 and _state.after_hit(0, false) == 0 and _state.after_hit(0) == 0, "health never goes below zero in either mode")
 	_zero()
 	_state.refill_health()
-	check(_state.health == GameState.BASE_HEALTH + 2 and _counts["health_changed"] == 1, "a save room fills every heart")
+	check(_state.health == (base + 2) * per and _counts["health_changed"] == 1, "a save room fills every heart")
 	_state.refill_health()
 	check(_counts["health_changed"] == 1, "refilling full hearts sends nothing")
 
@@ -100,8 +109,10 @@ func _loadout() -> void:
 	abilities.tongue_unlocked = true
 	_state.set_loadout({"abilities": abilities.to_dict(), "tokens": 2, "health": 4, "max_health": 2})
 	check(_state.abilities.tongue_unlocked and _state.tokens == 2 and _state.health == 4, "a loadout sets powers, tokens and health exactly")
-	check(_state.max_health == 4, "the frame is never shorter than the hearts held (%d)" % _state.max_health)
+	check(_state.max_health == 2, "an even number of hit points fits its hearts (%d)" % _state.max_health)
 	check(_counts["abilities_changed"] == 1 and _counts["tokens_changed"] == 1 and _counts["health_changed"] == 1, "and it tells the HUD and the player once each")
+	_state.set_loadout({"abilities": {}, "tokens": 0, "health": 7, "max_health": 2})
+	check(_state.health == 7 and _state.max_health == 4, "the frame is never too short to hold the health (%d)" % _state.max_health)
 	_state.set_loadout({"abilities": {}, "tokens": 0, "health": 0})
 	check(_state.health == 0 and _state.max_health == GameState.BASE_HEALTH and not _state.abilities.tongue_unlocked, "a loadout with no hearts keeps the base frame and drops unlisted powers")
 

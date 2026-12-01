@@ -14,6 +14,10 @@ var bypass := false
 ## Imprint platforms keep their width and show the dash clock. A comparison
 ## switch for a dev test: not saved, not in a loadout.
 var classic_imprint := false
+## A death empties a whole heart, the rule before half hearts. A comparison
+## switch for a dev test: not saved, not in a loadout. `health` stays in hit
+## points either way.
+var classic_hearts := false
 ## Freddy shows a black mark cut out of him for each token carried. Normal play
 ## never does; a dev test can turn it on. A session setting like Classic
 ## Imprint: it survives retries, is not saved and is not in a loadout, and End
@@ -65,6 +69,8 @@ func status_line() -> String:
 		line += " · auto retry"
 	if classic_imprint:
 		line += " · classic imprint"
+	if not half_hearts_active():
+		line += " · whole-heart hits"
 	if token_marks_active():
 		line += " · token marks"
 	if slow_motion:
@@ -82,6 +88,7 @@ func configure(dev: bool, room_test: bool) -> void:
 	mode = Mode.DEV_TEST if dev else (Mode.ROOM_TEST if room_test else Mode.NORMAL)
 	bypass = false
 	classic_imprint = false
+	classic_hearts = false
 	token_marks = false
 	lash_log = false
 	wall_strength_override = 0
@@ -100,6 +107,7 @@ func reset_to_normal() -> void:
 	mode = Mode.NORMAL
 	bypass = false
 	classic_imprint = false
+	classic_hearts = false
 	token_marks = false
 	lash_log = false
 	wall_strength_override = 0
@@ -212,6 +220,19 @@ func set_classic_imprint(world: Node, on: bool) -> String:
 	# Platforms of the other kind must not stand beside the new ones.
 	world.imprint.clear(false)
 	world.imprint.sync_solids()
+	return ""
+
+
+## Whether a death costs half a heart. Always, but for a dev test that turned
+## it off.
+func half_hearts_active() -> bool:
+	return not (mode == Mode.DEV_TEST and classic_hearts)
+
+
+func set_half_hearts(world: Node, on: bool) -> String:
+	if mode != Mode.DEV_TEST or replacing or world.is_busy():
+		return "Dev tools are not ready."
+	classic_hearts = not on
 	return ""
 
 
@@ -338,6 +359,7 @@ func _replace(world: Node, state: Dictionary, normal: bool) -> void:
 		mode = Mode.NORMAL
 		bypass = false
 		classic_imprint = false
+		classic_hearts = false
 		token_marks = false
 		lash_log = false
 		wall_strength_override = 0

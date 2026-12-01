@@ -308,7 +308,7 @@ func _save_at(machine: SaveMachine) -> void:
 	await _pop(machine, side)
 
 
-## A player put back inside a save machine, by dying on the last heart or by a
+## A player put back inside a save machine, by dying on the last hit point or by a
 ## reload: it is shut round them, spins as it does for a save, and opens to pop
 ## them out on the right. If it was never used it saves first, as it does when
 ## walked into.
@@ -419,7 +419,7 @@ func _autosave() -> void:
 	Save.write(point["room"], point["position"])
 
 
-## Where the player comes back on the last heart, and where a reloaded game
+## Where the player comes back after the last hit point, and where a reloaded game
 ## starts: the machine of the save room they last entered, or else the start
 ## room's start. Returns {"room": id, "position": room pixels}.
 func _resume_point() -> Dictionary:
@@ -437,12 +437,14 @@ func _record_safe(room_id: String, at: Vector2) -> void:
 
 
 func _die() -> void:
-	# A heart is spent. With another left the player comes back on the last safe
-	# floor. On the last heart it blinks out and they go back to their save room.
+	# Health is spent: half a heart, or a whole one with the dev switch off. With
+	# some left the player comes back on the last safe floor. When the last goes
+	# it blinks out and they go back to their save room.
 	var auto_retry := DevSession.mode == DevSession.Mode.DEV_TEST and DevSession.retry_on_death
-	var to_save := GameState.health <= 1
+	var half := DevSession.half_hearts_active()
+	var to_save := GameState.after_hit(GameState.health, half) == 0
 	if not auto_retry:
-		GameState.spend_health()
+		GameState.spend_health(half)
 		# Dying again without having stood anywhere since the last respawn
 		# means that spot was no good. Go back to the floor before it.
 		if not to_save and not safe.stood_since_respawn and safe.spots.size() > 1:
@@ -462,7 +464,7 @@ func _die() -> void:
 	if auto_retry:
 		timer.finished.connect(func() -> void: DevSession.retry(self, true))
 	elif to_save:
-		# The last heart is gone: the screen goes black and waits, and the key sends them to the save room.
+		# The last of the health is gone: the screen goes black and waits, and the key sends them to the save room.
 		timer.finished.connect(func() -> void:
 			_set_mode(Mode.GAME_OVER)
 			game_over.open()

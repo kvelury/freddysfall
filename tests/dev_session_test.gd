@@ -34,7 +34,7 @@ func _run() -> void:
 	root.add_child(_world)
 	await process_frame
 	_world.player.scripted = true
-	check(state.health == Progression.BASE_HEALTH and state.abilities.imprint_width == 2, "direct room starts with fresh state, not the save")
+	check(state.health == Progression.BASE_HEALTH * 2 and state.abilities.imprint_width == 2, "direct room starts with fresh state, not the save")
 	check(session.enter(_world).is_empty() and session.isolated(), "enter protected dev mode")
 	check(not save.write("7", Vector2.ZERO) and save.load_game().is_empty(), "normal save reads and writes are blocked")
 	save.erase()
@@ -44,7 +44,7 @@ func _run() -> void:
 	_world.imprint.platforms.append(ImprintPlatform.new(Rect2(10, 10, 20, 10), 2.5))
 	state.tokens = 1
 	check(session.apply(_world, {"health": 6}).is_empty() and _world.imprint.platforms.size() == 1, "resource edits leave Imprints alone")
-	check(state.max_health == 6, "more pips than the bar holds lengthens the bar")
+	check(state.max_health == 3, "more pips than the bar holds lengthens the bar")
 	check(session.apply(_world, {"max_health": 8}).is_empty() and state.max_health == 8 and state.health == 6 and session.loadout["max_health"] == 8, "the bar can be longer than the pips held")
 	check(session.apply(_world, {"abilities": {"imprint_duration": 5.0}}).is_empty() and state.tokens == 1 and session.loadout["tokens"] == 3 and _world.imprint.platforms.is_empty(), "duration edit preserves consumed live tokens and selected retry tokens")
 	check(session.apply(_world, {"abilities": {"imprint_width": 2}}).is_empty() and state.abilities.imprint_width == 2, "dev editing can lower a normally monotonic upgrade")
@@ -133,7 +133,7 @@ func _run() -> void:
 	pip.type = "health"
 	pip.id = "later_pip"
 	state.take_health(pip)
-	check(state.health == 1 and state.flags.has("health:later_pip"), "taking a health pip in a test adds one and sets its flag")
+	check(state.health == 2 and state.flags.has("health:later_pip"), "taking a health pip in a test adds one and sets its flag")
 	state.map_zoom = 2
 	check(session.set_classic_imprint(_world, true).is_empty(), "turn Classic Imprint on before a retry")
 	check(session.set_token_marks(_world, true).is_empty(), "and the token marks")
@@ -163,6 +163,22 @@ func _run() -> void:
 	_world._die()
 	await create_timer(0.8).timeout
 	check(state.health == 5 and state.max_health == 8 and not _world.is_busy(), "with automatic retry off, death empties a pip and the bar keeps its length")
+	# Half hearts off: a death empties a whole heart. The default is half.
+	check(session.half_hearts_active() and not session.classic_hearts, "half hearts are on by default")
+	check(session.set_half_hearts(_world, false).is_empty() and not session.half_hearts_active() and session.status_line().contains("whole-heart hits"), "a dev test can turn them off, and the status line says so")
+	check(not _dict_has_key(state.to_dict(), "classic_hearts") and not _dict_has_key(session.loadout, "classic_hearts") and not _dict_has_key(session.baseline, "classic_hearts"), "it is in no save, loadout or baseline")
+	_world._die()
+	await create_timer(0.8).timeout
+	check(state.health == 4 and state.max_health == 8 and not _world.is_busy(), "and a death empties the half heart in use (%d)" % state.health)
+	_world._die()
+	await create_timer(0.8).timeout
+	check(state.health == 2, "then a whole one (%d)" % state.health)
+	session.mode = session.Mode.NORMAL
+	check(not session.set_half_hearts(_world, true).is_empty() and session.classic_hearts and session.half_hearts_active(), "outside a dev test it is refused, and a flag left set does nothing")
+	session.mode = session.Mode.DEV_TEST
+	check(session.retry(_world).is_empty(), "retry with half hearts off")
+	await _replacement()
+	check(not session.half_hearts_active() and state.health == 6, "the switch survives a retry")
 	state.health = 0
 	session.set_retry_on_death(_world, true)
 	_world._die()
@@ -173,11 +189,13 @@ func _run() -> void:
 	check(session.start(_world, "7", true).is_empty(), "start a fresh test")
 	await _replacement()
 	check(state.flags.is_empty() and state.machines.is_empty() and state.tokens == 3, "fresh test clears progression and retains the selected loadout")
+	check(state.health == 6 and state.max_health == 8, "with exactly the selected health, not converted twice (%d/%d)" % [state.health, state.max_health])
 	_world.save_now()
 	check(FileAccess.get_file_as_string(TEMP) == original, "all playtest operations preserve the save bytes")
 	check(session.end(_world).is_empty(), "end isolated playtest")
 	await _replacement()
 	check(not session.classic_imprint and not session.classic_imprint_active(), "ending the playtest resets Classic Imprint")
+	check(not session.classic_hearts and session.half_hearts_active(), "and turns half hearts back on")
 	check(session.wall_strength() == 2 and session.wall_strength_override == 0, "and the wall strength")
 	check(not session.token_marks and _world.player._visual.shown_tokens() == 0, "and the token marks")
 	check(state.abilities.tongue_pad and is_equal_approx(state.abilities.tongue_stick, 0.1) and not session.slow_motion and Engine.time_scale == 1.0, "and the tongue's tuning and the clock")
@@ -248,7 +266,7 @@ func _boot_probe() -> void:
 	var world: Node = load("res://src/world/world.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
-	check(session.isolated() and world.current.info.id == "7" and state.health == Progression.BASE_HEALTH and state.flags.is_empty(), "direct dev boot resets progression")
+	check(session.isolated() and world.current.info.id == "7" and state.health == Progression.BASE_HEALTH * 2 and state.flags.is_empty(), "direct dev boot resets progression")
 	check(FileAccess.get_file_as_string(TEMP) == original, "new-game is ignored in isolated startup")
 	world.free()
 	quit(0 if passed() else 1)
