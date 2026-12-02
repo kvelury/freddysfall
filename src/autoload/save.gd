@@ -167,6 +167,14 @@ func _migrate(data: Dictionary) -> Dictionary:
 		if not held.has(MOVED_TOKEN_FLAG):
 			held.append(MOVED_TOKEN_FLAG)
 		data["flags"] = held
+	# The tongue started 70 px long (and Tongue Climb raised it to 100) until it
+	# began at 100 for everyone. No upgrade ever shortens it, so a saved length
+	# under the new start can only be the old start.
+	var saved_abilities = data.get("abilities")
+	if saved_abilities is Dictionary and saved_abilities.has("tongue_length"):
+		var start := Abilities.new().tongue_length
+		if float(saved_abilities["tongue_length"]) < start:
+			saved_abilities["tongue_length"] = start
 	return data
 
 

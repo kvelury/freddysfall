@@ -170,7 +170,6 @@
     "kind": "unlock",
     "message": "Tongue Climb. Stick to a wall with the climb button, hold it to hang and let go to jump. The climb-up button goes for a ceiling.",
     "controls": ["climb", "climb_up"],
-    "also": {"tongue_length": 100},
     "dev": {
       "section": "climb",
       "type": "bool"

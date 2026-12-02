@@ -116,6 +116,17 @@ func _file() -> bool:
 	save.load_game()
 	ok = check(state.tokens == _cap(state) and state.machines.get("m") == 3, "a damaged save cannot hold more than the cap or fill a machine past three (%d, %s)" % [state.tokens, state.machines]) and ok
 
+	# The tongue began at 70 px: a save holding that loads at the new 100 px start,
+	# and a longer one (a length upgrade, the dev tools) is kept.
+	state.reset()
+	_write('{"version": 3, "room": "3", "position": [10, 10], "abilities": {"tongue_unlocked": true, "tongue_length": 70.0}}')
+	save.load_game()
+	ok = check(state.abilities.tongue_unlocked and is_equal_approx(state.abilities.tongue_length, 100.0), "a save from the 70 px tongue loads at 100 px (%s)" % state.abilities.tongue_length) and ok
+	state.reset()
+	_write('{"version": 3, "room": "3", "position": [10, 10], "abilities": {"tongue_unlocked": true, "tongue_length": 140.0}}')
+	save.load_game()
+	ok = check(is_equal_approx(state.abilities.tongue_length, 140.0), "and a longer saved tongue is kept (%s)" % state.abilities.tongue_length) and ok
+
 	# The map's zoom is saved with the game.
 	state.reset()
 	state.map_zoom = 2
