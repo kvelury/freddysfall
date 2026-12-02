@@ -29,7 +29,7 @@ func _ready() -> void:
 	scale = Vector2.ONE * Display.RENDER_SCALE
 	if not _booted:
 		_booted = true
-		if not LaunchArgs.value("room").is_empty() or LaunchArgs.value("dev") == "1":
+		if not LaunchArgs.value("room").is_empty() or LaunchArgs.dev_level() > 0:
 			# Test launches go straight in, exactly as before the menu existed.
 			Scenes.swap.call_deferred(self, load(WORLD).instantiate())
 			return

@@ -34,6 +34,10 @@ func _run() -> void:
 	tongue.scripted = true
 	var ab: Abilities = state.abilities
 	ab.tongue_unlocked = true
+	# The buffer cases press a set number of ticks into the return, which was
+	# laid out for the old 70 px tongue (a longer one is still far from home when
+	# the 0.12 s buffer runs out), so say the length.
+	ab.tongue_length = 70.0
 	ab.air_jumps = 1
 	player.air_jumps = 1
 	await until(func() -> bool: return not world.is_busy(), 120)

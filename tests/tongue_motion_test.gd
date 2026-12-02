@@ -167,8 +167,12 @@ func _in_play(name: String, values: Dictionary, tongue: Node, player: Player, ro
 	all.merge(values, true)
 	var peak_speed: float = all["tongue_speed"] * all["tongue_strike"]
 	# A miss to the right: the full length.
-	var full: float = all["tongue_length"]
-	var miss := _lash(tongue, player, values, 1)
+	# The wall to the right is 73 px away (the fixture was laid out for a 70 px
+	# tongue), so a miss needs a tongue that falls short of it.
+	var miss_values := values.duplicate()
+	miss_values["tongue_length"] = 70.0
+	var full := 70.0
+	var miss := _lash(tongue, player, miss_values, 1)
 	var xs: Array = miss["xs"]
 	var phases: Array = miss["phases"]
 	check(is_equal_approx(_peak(xs), full) and not tongue.active, "%s: a lash that meets nothing reaches exactly the tongue's length and comes home" % name)
@@ -287,7 +291,10 @@ func _no_skipping(tongue: Node, player: Player, room: Room) -> void:
 func _length_does_not_delay(tongue: Node, player: Player) -> void:
 	for pair in [["Frog", {}], ["Steady", STEADY]]:
 		var values: Dictionary = pair[1]
-		var short := _lash(tongue, player, values, -1)
+		# The start is 100 px, so the short one is set, not the default.
+		var short_values := values.duplicate()
+		short_values["tongue_length"] = 50.0
+		var short := _lash(tongue, player, short_values, -1)
 		var long_values := values.duplicate()
 		long_values["tongue_length"] = 100.0
 		var long := _lash(tongue, player, long_values, -1)

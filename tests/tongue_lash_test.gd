@@ -79,6 +79,8 @@ func _run() -> void:
 	ok = check(player.solids.size() == rects_before - 15, "and the player stops colliding with its fifteen cells (%d to %d)" % [rects_before, player.solids.size()]) and ok
 
 	# Out of reach: the tongue goes as far as its length and no further, and breaks nothing.
+	# The wall to the right is 73 px away, laid out for the old 70 px tongue, so say so.
+	state.abilities.tongue_length = 70.0
 	player.facing = 1
 	tongue.cooldown_left = 0.0
 	ok = check(tongue.lash(), "a lash fires to the right") and ok
@@ -223,22 +225,22 @@ func _keycodes(action: String) -> Array:
 func _abilities() -> bool:
 	var ok := true
 	var abilities := Abilities.new()
-	ok = check(not abilities.tongue_unlocked and is_equal_approx(abilities.tongue_cooldown, 0.05) and is_equal_approx(abilities.tongue_speed, 220.0) and is_equal_approx(abilities.tongue_snap, 2.0) and is_equal_approx(abilities.tongue_length, 70.0), "Tongue Lash starts locked, with a 0.05 s cooldown, 220 px/s out, a 2x snap back and 70 px of reach") and ok
+	ok = check(not abilities.tongue_unlocked and is_equal_approx(abilities.tongue_cooldown, 0.05) and is_equal_approx(abilities.tongue_speed, 220.0) and is_equal_approx(abilities.tongue_snap, 2.0) and is_equal_approx(abilities.tongue_length, 100.0), "Tongue Lash starts locked, with a 0.05 s cooldown, 220 px/s out, a 2x snap back and 100 px of reach") and ok
 	ok = check(abilities.apply(Upgrades.get_def("tongue_lash"), true) and abilities.tongue_unlocked and not abilities.apply(Upgrades.get_def("tongue_lash"), true), "the Tongue Lash upgrade unlocks it once") and ok
 	# The cooldown starts at the lowest the dev tools allow, so start this one higher.
 	abilities.tongue_cooldown = 0.2
 	ok = check(abilities.apply(Upgrades.get_def("tongue_cooldown"), 0.1) and not abilities.apply(Upgrades.get_def("tongue_cooldown"), 0.15) and is_equal_approx(abilities.tongue_cooldown, 0.1), "a cooldown upgrade only lowers it") and ok
 	ok = check(abilities.apply(Upgrades.get_def("tongue_speed"), 500.0) and not abilities.apply(Upgrades.get_def("tongue_speed"), 100.0) and is_equal_approx(abilities.tongue_speed, 500.0), "a speed upgrade only raises it") and ok
 	var climber := Abilities.new()
-	ok = check(climber.apply(Upgrades.get_def("tongue_climb"), true) and is_equal_approx(climber.tongue_length, 100.0), "Tongue Climb lengthens the tongue to 100 px") and ok
+	ok = check(climber.apply(Upgrades.get_def("tongue_climb"), true) and is_equal_approx(climber.tongue_length, 100.0), "Tongue Climb leaves the tongue at its 100 px start") and ok
 	var longer := Abilities.new()
 	longer.tongue_length = 120.0
 	longer.apply(Upgrades.get_def("tongue_climb"), true)
 	ok = check(is_equal_approx(longer.tongue_length, 120.0), "and never shortens a longer one") and ok
-	ok = check(abilities.apply(Upgrades.get_def("tongue_length"), 80.0) and not abilities.apply(Upgrades.get_def("tongue_length"), 60.0) and is_equal_approx(abilities.tongue_length, 80.0), "a length upgrade only raises it") and ok
+	ok = check(abilities.apply(Upgrades.get_def("tongue_length"), 140.0) and not abilities.apply(Upgrades.get_def("tongue_length"), 120.0) and is_equal_approx(abilities.tongue_length, 140.0), "a length upgrade only raises it") and ok
 	ok = check(abilities.apply(Upgrades.get_def("tongue_snap"), 5.0) and not abilities.apply(Upgrades.get_def("tongue_snap"), 2.0) and is_equal_approx(abilities.tongue_snap, 5.0), "a snap upgrade only raises it") and ok
 	var back := Abilities.from_dict(abilities.to_dict())
-	ok = check(back.tongue_unlocked and is_equal_approx(back.tongue_cooldown, 0.1) and is_equal_approx(back.tongue_speed, 500.0) and is_equal_approx(back.tongue_length, 80.0), "Tongue Lash round-trips through a save") and ok
+	ok = check(back.tongue_unlocked and is_equal_approx(back.tongue_cooldown, 0.1) and is_equal_approx(back.tongue_speed, 500.0) and is_equal_approx(back.tongue_length, 140.0), "Tongue Lash round-trips through a save") and ok
 	ok = check(is_equal_approx(back.tongue_snap, 5.0) and is_equal_approx(Abilities.from_dict({"tongue_snap": 0.2}).tongue_snap, 1.0), "the snap round-trips too, and a save cannot make it slower than a steady return") and ok
 	ok = check(is_equal_approx(Abilities.from_dict({"tongue_speed": 400.0}).tongue_speed, 400.0) and is_equal_approx(Abilities.from_dict({"tongue_speed": 400.0}).tongue_snap, 2.0), "a save holding the old 400 px/s keeps it, and takes the 2x snap") and ok
 	var old := Abilities.from_dict({})

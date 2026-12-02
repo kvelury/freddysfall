@@ -24,6 +24,15 @@ const RESOURCES := {
 }
 ## Ability names a stored loadout may still use, and what they are now.
 const LEGACY_KEYS := {"gun_unlocked": "tongue_unlocked", "gun_cooldown": "tongue_cooldown", "gun_shot_speed": "tongue_speed"}
+## The powers a launch code gives, in the order the game gives them: `dev=11` the
+## first, `dev=111` the first two, and so on (see `LaunchArgs.dev_level_of`). Each is
+## an upgrade id and the value it is given (`true` for an unlock). A new power goes
+## on the end, and `launch_problems` checks each is a real upgrade a room may give.
+const LAUNCH_POWERS := [
+	["double_jump", 1],
+	["tongue_lash", true],
+	["tongue_climb", true],
+]
 ## Integers pass through cell rectangles and UI numbers. Keep them representable
 ## exactly, rather than accepting an overflowing float as a valid stat.
 const MAX_INTEGER := 2147483647
@@ -98,6 +107,39 @@ static func capture(state: Dictionary) -> Dictionary:
 ## The frame, in hearts, for `hp` hit points and a wanted length of `hearts`.
 static func frame_for(hp: int, hearts: int) -> int:
 	return maxi(Progression.BASE_HEALTH, maxi(Progression.hearts_for(hp), hearts))
+
+
+## The loadout a launch asks for, from a new game's: the first `level - 1` of
+## `LAUNCH_POWERS` (level 1 is dev mode alone) and, if `hearts` is 1 or more, that
+## many full hearts. Powers go on through `Abilities.apply`, as a pickup would give
+## them, so a value is never lowered and `also` effects follow. Pure.
+static func launch_loadout(level: int, hearts: int) -> Dictionary:
+	var out := defaults()
+	var abilities := Abilities.from_dict(out["abilities"])
+	for i in mini(maxi(level - 1, 0), LAUNCH_POWERS.size()):
+		abilities.apply(Upgrades.get_def(String(LAUNCH_POWERS[i][0])), LAUNCH_POWERS[i][1])
+	out["abilities"] = abilities.to_dict()
+	if hearts > 0:
+		out["health"] = hearts * Progression.HP_PER_HEART
+		out["max_health"] = frame_for(int(out["health"]), hearts)
+	return out
+
+
+## What is wrong with `LAUNCH_POWERS`: an id that is no upgrade, or one that only
+## the dev tools may give (Imprint), or a power listed twice. Empty when it is right.
+static func launch_problems() -> Array[String]:
+	var errors: Array[String] = []
+	var seen := {}
+	for entry in LAUNCH_POWERS:
+		var id := String(entry[0])
+		if not Upgrades.all().has(id):
+			errors.append("Launch power %s is not an upgrade." % id)
+		elif Upgrades.get_def(id).dev_only:
+			errors.append("Launch power %s is dev-only (legacy), so no launch code may give it." % id)
+		if seen.has(id):
+			errors.append("Launch power %s is listed twice." % id)
+		seen[id] = true
+	return errors
 
 
 ## Validate the entire candidate before any live state is changed.

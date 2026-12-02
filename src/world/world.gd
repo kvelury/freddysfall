@@ -93,7 +93,7 @@ func _ready() -> void:
 	var id := WorldData.start_room
 	var at := Vector2.INF
 	if not dev_rebuild and not from_menu:
-		DevSession.configure(LaunchArgs.value("dev") == "1", not requested.is_empty())
+		DevSession.configure(LaunchArgs.dev_level() > 0, not requested.is_empty())
 	if dev_rebuild and not dev_resume_normal:
 		id = DevSession.target
 	elif not dev_rebuild and DevSession.isolated():
@@ -102,6 +102,9 @@ func _ready() -> void:
 		# all direct dev launches always start fresh.
 		if start_override.is_empty() or DevSession.mode == DevSession.Mode.DEV_TEST:
 			GameState.reset()
+		if start_override.is_empty():
+			# The launch's own `dev=11…` powers and `hp=` hearts; capture below keeps them for a retry.
+			DevSession.seed_launch(LaunchArgs.dev_level(), LaunchArgs.hearts())
 		id = requested if not requested.is_empty() else WorldData.start_room
 		if not WorldData.rooms.has(id):
 			push_error("There is no room \"%s\" to start in." % id)

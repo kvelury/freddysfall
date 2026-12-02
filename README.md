@@ -14,7 +14,7 @@ This file is the project: how it is laid out, how the code fits together, the ru
 
 ## Run
 
-Open the project in the editor and press Play. The main scene is the main menu, `res://src/ui/main_menu.tscn`, which starts the world (`res://src/world/world.tscn`). A launch with `--room`, `?room=`, `--dev` or `?dev=1` skips the menu and boots straight into the world.
+Open the project in the editor and press Play. The main scene is the main menu, `res://src/ui/main_menu.tscn`, which starts the world (`res://src/world/world.tscn`). A launch with `--room`, `?room=`, `--dev` or `?dev=1` (or a longer code of `1`s, see "Launch codes") skips the menu and boots straight into the world.
 
 - **Start in a room:** `godot --path . -- --room=3`, or `?room=3` on the web, or F4, a room ID and Enter when dev tools are available. F4 enters an isolated playtest. A game started in a chosen room neither reads nor writes the save.
 - **Saving:** the game saves by itself when a room is entered, when a pickup or token is taken, when a 3TM finishes, when a save machine is used, and when the map is closed after its zoom changed. Whatever the player has done is kept, but a reload always starts at the save: the machine of the save room they last entered, or the start room's `P` before that. The file is `user://save.json` (the browser's IndexedDB on the web). A plain reload keeps the game.
@@ -27,6 +27,20 @@ Open `http://localhost:8060/?dev=1&room=7` after building and serving, or run
 `godot --path . -- --dev --room=7`. A direct launch starts fresh progression. Room 7 starts on its safe landing below the step and the moving platform; start in room 6 to test the long fall (its wall was drawn for Imprint, a legacy dev-tools feature; the solver does not cross it). Rooms 8 to 11 continue from room 7's exit 1 and come back in at its exit 2.
 Editor/debug runs always offer F2 and a Dev tools item in the pause menu; exports require
 `?dev=1` or `--dev`. These switches are an opt-in, not access control.
+
+### Launch codes
+
+A test can start with its powers and hearts already given. In the address (or as `--name=value` natively):
+
+| Code | Starts with |
+| --- | --- |
+| `dev=1` | dev mode, no powers (as before) |
+| `dev=11` | double jump |
+| `dev=111` | double jump and Tongue Lash |
+| `dev=1111` | double jump, Tongue Lash and Tongue Climb |
+| `hp=N` | N full hearts (1 to 20; a bigger number is lowered to 20, anything that is not a whole number is ignored) |
+
+Each extra `1` gives the next power on `DevCatalog.LAUNCH_POWERS` (a new power is one more line there). Any other `dev` value is not dev mode. `hp` works with `dev` and with a plain `room`, and is ignored in a normal game. For example `http://localhost:8060/?dev=1111&room=18&hp=4`. The powers and hearts are the test's starting loadout, so F2 shows them, a retry (and dying with auto retry) comes back with them, and nothing is saved; F2's panel can still change them.
 
 - **F2 / pause menu → Dev tools:** pause and edit powers or resources. **Apply** commits; **Resume / Cancel**
   closes, discarding unapplied edits. F4 focuses the room picker. Escape closes.

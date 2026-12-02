@@ -41,9 +41,10 @@ var tongue_speed := 220.0
 ## How many times faster than `tongue_speed` the tongue comes back, on average.
 ## It starts back at `tongue_speed` and speeds up. 1 is a steady return.
 var tongue_snap := 2.0
-## How far the tongue reaches past the front of the body, in pixels. The first
-## 50 is enough for every breakable wall so far; upgrades lengthen it.
-var tongue_length := 70.0
+## How far the tongue reaches past the front of the body, in pixels. It is 100
+## from the first lash, and the same with Tongue Climb, so finding either gives
+## the same reach; a `tongue_length` upgrade lengthens it.
+var tongue_length := 100.0
 ## The shape of a lash is `TongueMotion`'s. These seven tune it, and the dev
 ## tools can change them; no room awards them. The starting values are a frog's:
 ## a creep, a snap, a stick on what it hit and a spring return.

@@ -101,6 +101,24 @@ func configure(dev: bool, room_test: bool) -> void:
 	replacing = false
 
 
+## Gives a fresh test what its launch code asked for: `level` is `LaunchArgs.dev_level()`
+## (each `1` past the first is the next of `DevCatalog.LAUNCH_POWERS`) and `hearts` is
+## `LaunchArgs.hearts()`. It goes through the loadout boundary (validated, then
+## `GameState.set_loadout`), so no popup shows and it is never saved: it only runs in an
+## isolated start. Call it right after `GameState.reset()`, before `capture`, so a retry
+## keeps what was asked for. Does nothing for a plain dev launch. Returns the error, or "".
+func seed_launch(level: int, hearts: int) -> String:
+	if not isolated() or (level <= 1 and hearts <= 0):
+		return ""
+	var wanted := DevCatalog.launch_loadout(level, hearts)
+	var error := DevCatalog.validate(wanted)
+	if not error.is_empty():
+		push_error("Launch code: %s" % error)
+		return error
+	GameState.set_loadout(wanted)
+	return ""
+
+
 ## Back to a normal game, for the main menu. Unlike `configure` it keeps
 ## `available`, so a `?dev=1` player still has F2 after Continue.
 func reset_to_normal() -> void:
