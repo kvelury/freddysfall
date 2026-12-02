@@ -14,7 +14,8 @@ var controls: Array = []
 var has_controls := false
 ## Legacy upgrades that dev tools can still set but no room may give.
 var dev_only := false
-## Other stats an "unlock" also raises to at least this value (Tongue Climb lengthens the tongue).
+## Other stats an "unlock" also raises to at least this value. No upgrade uses it now
+## (Tongue Climb once lengthened the tongue), and it is kept for a later power.
 var also := {}
 
 
