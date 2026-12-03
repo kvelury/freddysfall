@@ -44,9 +44,16 @@ Nobody has played this yet. `?dev=1&room=12`, then F2 for Tongue Lash, double ju
 - [ ] **A rider is scraped off.** Ride a `scrape=true` platform into the wall in its rider row (room 19's ferry into its column, once that room exists): Freddy stops at the wall's face, is not crushed, stays on the platform while it slides under the wall, and falls when it has gone. Both directions, and at the platform's ends.
 - [ ] **A broken wall lets the ride through.** Break the column, then ride: carried straight past where it stood. Leave and come back: the column is back and scrapes again.
 
+## Room 21 (between s4 and 18)
+
+- [ ] **Walk it.** `?dev=1111&room=21` (or `?dev=1111&room=s4`, save, and take the left door at the lower corridor). From the right ledge, climb to the middle platform, then up to the ceiling and hang along it to the left platform and the door to 18. Is the practice fair, and is the ceiling within the tongue's 10 cells from the platform?
+- [ ] **A fall is safe.** The floor has no spikes: after a miss you walk back to the right ledge.
+- [ ] **Both doors.** The right door (rows 14–16) meets s4's lower-left door and the left door (rows 1–3) meets room 18's right door, which drops you onto its entry slab.
+- [ ] **Back from 18.** Going back through 18's upper-right door needs a ceiling climb: can you reach it?
+
 ## Rooms 18, 16 and 19 (west of s4)
 
-- [ ] **Into 18.** From s4's left door (rows 10–12), walk through: a running entry lands on the slab under the door; a slow one drops by the wall, and holding C at the wall catches you.
+- [ ] **Into 18.** From room 21's left door (rows 1–3), walk through: a running entry lands on the slab under the door; a slow one drops by the wall, and holding C at the wall catches you.
 - [ ] **The ferry.** From the wall hang, time a jump onto room 18's ferry, ride it left, and break the column by climbing onto it twice (or lash it twice from the ferry). Is the hang long enough to wait for the ferry?
 - [ ] **The lift and the exit.** Past the column, drop onto the lift, ride up, and jump to the exit ledge. Is the jump from the lift's top fair?
 - [ ] **Into 19 and across the cross.** Hang from the ceiling across the turning cross and drop onto the lift. Do the spiked leading edges read, and is the timing fair?
@@ -472,7 +479,7 @@ Nobody has played these yet. Release web build, in an ordinary browser window.
 
 ## West wing reroute (s4 → 18 → 16 → 19)
 
-- [ ] **Walk it.** `?dev=1&room=s4`, save, take the left door into 18: you land on the entry slab with no gap beside the wall. Cross 18, take its lower-left door into room 16's top-right, cross 16, take its bottom-right door into 19 (now mirrored, spinners turn clockwise).
+- [ ] **Walk it.** `?dev=1`?dev=1&room=s4`, save, take the left door into 18:room=s4`, save, take the left door into 21 and on into 18 (written before room 21 existed): you land on the entry slab with no gap beside the wall. Cross 18, take its lower-left door into room 16's top-right, cross 16, take its bottom-right door into 19 (now mirrored, spinners turn clockwise).
 - [ ] **Room 18's lowered exit.** The exit ledge and door are 13 cells lower than before: is the lift ride to it still fair?
 - [ ] **Room 19 mirrored.** Is every hazard on the side you expect (cross arms, bar, shelf spikes, ferry running right toward the column)?
 - [ ] **Room 17 and 16's left door are gone.** The map shows no room above s4 and no door on 16's left wall.

@@ -16,11 +16,12 @@
     {"id": "s3", "grid_pos": [2, 5]},
     {"id": "12", "grid_pos": [-3, 4]},
     {"id": "s4", "grid_pos": [-4, 4]},
+    {"id": "21", "grid_pos": [-5, 4]},
     {"id": "14", "grid_pos": [-4, 5]},
     {"id": "15", "grid_pos": [-2, 4]},
-    {"id": "16", "grid_pos": [-10, 5], "view": 2},
-    {"id": "18", "grid_pos": [-8, 4], "view": 2},
-    {"id": "19", "grid_pos": [-8, 6], "view": 2},
-    {"id": "20", "grid_pos": [-6, 9]}
+    {"id": "16", "grid_pos": [-11, 5], "view": 2},
+    {"id": "18", "grid_pos": [-9, 4], "view": 2},
+    {"id": "19", "grid_pos": [-9, 6], "view": 2},
+    {"id": "20", "grid_pos": [-7, 9]}
   ]
 }
