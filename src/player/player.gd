@@ -58,6 +58,11 @@ var _previous_position := Vector2.ZERO
 var _state := MovementSim.State.new()
 var _was_on_floor := true
 var _visual: PlayerBody
+## The ceiling swing he is on (`SwingSim`), or null. While it is not null `_state`
+## says he is hanging from the ceiling, so everything that asks `climbing()` holds.
+var _swing: SwingSim.Swing = null
+## Whether he let go of a swing this tick (a launch, a wall or a jump).
+var _left_swing := false
 
 
 func _ready() -> void:
@@ -85,6 +90,7 @@ func place(world_position: Vector2, rects: Array[Rect2]) -> void:
 	_state.cut = false
 	_state.riding = -1
 	_state.crushed = false
+	_swing = null
 	_state.climb = MovementSim.CLIMB_NONE
 	_state.climb_abort = false
 	_state.climb_locked = false
@@ -148,10 +154,69 @@ func begin_climb(tip: Vector2, dir: Vector2, hold: float, wiggle: float, zip_spe
 	return true
 
 
+## Ceiling swing. The tongue calls this, in place of `begin_climb`, when its tip
+## has stuck to the ceiling at `tip` and he is to swing: `sw` has its numbers set
+## (boost, release, launch, pump, and the hang a reel-in ends in); the anchor
+## and rope are worked out here from where he is. False, changing nothing, if he
+## is already climbing or must land first.
+func begin_swing(tip: Vector2, sw: SwingSim.Swing, input_x: float) -> bool:
+	if _state.climb != MovementSim.CLIMB_NONE or _state.climb_locked:
+		return false
+	_state.position = global_position
+	_state.velocity = velocity
+	sw.anchor = tip
+	SwingSim.start(_state, sw, input_x, config.gravity)
+	_swing = sw
+	climb_wiggle = 0.0
+	velocity = _state.velocity
+	return true
+
+
+## Whether he let go of a swing this tick, by any way but a reel-in. The tongue
+## pulls in at once, as it does for a jump off a hang.
+func left_swing() -> bool:
+	return _left_swing
+
+
+## Whether he is swinging (or being reeled in from a swing), as against hanging.
+func swinging() -> bool:
+	return _swing != null
+
+
+## Whether the swing is being reeled in to the hang already.
+func reeling() -> bool:
+	return _swing != null and _swing.reeling
+
+
+## Pulls a swinging body in to the ordinary hang under the tongue. Nothing if he
+## is not swinging.
+func reel_swing() -> void:
+	if _swing != null:
+		SwingSim.reel_in(_swing)
+
+
+## Says whether a tap or a hold is still undecided on this swing (the key is down
+## and the tap time is not up), so a short rope waits at the release angle.
+func decide_swing(undecided: bool) -> void:
+	if _swing != null:
+		_swing.undecided = undecided
+
+
+## The arrows as the body reads them: -1, 0 or 1.
+func move_input() -> float:
+	return scripted_x if scripted else signf(Input.get_axis("move_left", "move_right"))
+
+
 ## Lets go of the wall or ceiling, if he is on one, and falls. Does nothing
 ## otherwise: it must not touch the velocity of a body that just jumped off.
 func end_climb() -> void:
 	if not climbing():
+		return
+	if _swing != null:
+		# Off a swing he keeps the speed he has, with a ceiling's spare jump.
+		_swing = null
+		SwingSim.let_go(_state)
+		velocity = _state.velocity
 		return
 	MovementSim.drop_climb(config, _state)
 	velocity = _state.velocity
@@ -170,6 +235,7 @@ func jump_off_climb(full: bool) -> void:
 func cancel_climb() -> void:
 	if not climbing():
 		return
+	_swing = null
 	_state.climb_carry_x = 0.0
 	MovementSim.release_climb(_state)
 	_state.spare_jump = false
@@ -189,7 +255,7 @@ func climbing() -> bool:
 
 ## Whether he has arrived and is hanging (as against being pulled there).
 func hanging() -> bool:
-	return _state.climb == MovementSim.CLIMB_HOLD
+	return _state.climb == MovementSim.CLIMB_HOLD and _swing == null
 
 
 ## Whether he is hanging from a ceiling, as against a wall.
@@ -231,7 +297,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var blocked: bool = not scripted and get_parent().has_method("gameplay_input_blocked") and get_parent().gameplay_input_blocked()
 	# Digital, as the solver models it: a half-tilted stick runs as fast as a key.
-	var input_x := scripted_x if scripted else signf(Input.get_axis("move_left", "move_right"))
+	var input_x := move_input()
 	var jump_pressed := scripted_jump_pressed if scripted else Input.is_action_just_pressed("jump")
 	var jump_held := scripted_jump_held if scripted else Input.is_action_pressed("jump")
 	if blocked:
@@ -248,13 +314,17 @@ func _physics_process(delta: float) -> void:
 	looking_down = wants_down and not wants_up
 	_state.position = global_position
 	_state.velocity = velocity
+	_left_swing = false
 	var movers: Movers = null
 	var tick := 0
 	if room != null and is_instance_valid(room) and not room.movers.is_empty():
 		movers = room.movers
 		# The room has already moved its platforms to this tick.
 		tick = room.tick - 1
-	MovementSim.step(config, _state, solids, input_x, jump_pressed, jump_held, delta, movers, tick)
+	if _swing != null:
+		_swing_tick(input_x, jump_pressed, delta, movers, tick)
+	else:
+		MovementSim.step(config, _state, solids, input_x, jump_pressed, jump_held, delta, movers, tick)
 	global_position = _state.position
 	velocity = _state.velocity
 	# The view moves only from the ground: a jump, a fall or a hang is no time to
@@ -268,6 +338,29 @@ func _physics_process(delta: float) -> void:
 		animator.land()
 		_spawn_dust()
 	_was_on_floor = _state.grounded
+
+
+## One tick of a swing (`SwingSim.step`). Anything but still swinging ends it:
+## he lets go with the speed he has (a launch, a wall, a swing-jump), or,
+## reeled in under the tongue, goes on to the ordinary hang.
+func _swing_tick(input_x: float, jump_pressed: bool, delta: float, movers: Movers, tick: int) -> void:
+	var rects: Array = solids
+	var sw := _swing
+	var result := SwingSim.step(config, _state, sw, rects, input_x, jump_pressed, delta, movers, tick)
+	if result == SwingSim.Result.GOING:
+		return
+	_swing = null
+	_left_swing = result != SwingSim.Result.ARRIVED
+	if result == SwingSim.Result.ARRIVED:
+		_state.climb = MovementSim.CLIMB_NONE
+		var solid: Array = solids
+		if room != null and is_instance_valid(room) and not room.movers.is_empty():
+			solid = solids + room.movers.rects(room.tick)
+		var tip := sw.anchor
+		if not MovementSim.start_climb(_state, solid, tip, Vector2(0.0, -1.0), sw.hold, sw.zip_speed, sw.relock):
+			_state.climb = MovementSim.CLIMB_NONE
+			SwingSim.let_go(_state)
+		return
 
 
 func _process(delta: float) -> void:

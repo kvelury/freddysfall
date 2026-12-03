@@ -929,7 +929,11 @@ func _climb_up_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -
 	ok = check(player.velocity == Vector2.ZERO, "a respawn leaves no speed behind") and ok
 	ok = check(not player._state.release_jump and not player._state.release_jump_full and player._state.climb_carry_x == 0.0, "and no release request or carried speed") and ok
 
-	# Tap, tap, tap with right held: he swings along under the slab.
+	# Tap, tap, tap with right held: he swings along under the slab. This is the
+	# carried speed of a pull and a drop, so the ceiling swing (which a tap while
+	# moving now makes, see climb_swing_test) is off for it.
+	var swing_before := ab.climb_swing
+	ab.climb_swing = false
 	_put(world, Vector2i(4, 16))
 	await ticks(10)
 	player.scripted_x = 1.0
@@ -942,6 +946,7 @@ func _climb_up_cases(world: Node, player: Player, tongue: Node, ab: Abilities) -
 		await ticks(8)
 		along.append(player.global_position.x)
 	ok = check(along.size() == 3 and along[1] > along[0] + 3.0 and along[2] > along[1] + 3.0, "tapping climb up with right held moves him along the ceiling (x %s)" % [along]) and ok
+	ab.climb_swing = swing_before
 	player.scripted_x = 0.0
 	tongue.scripted_held = true
 	tongue.clear()

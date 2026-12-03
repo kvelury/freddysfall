@@ -168,7 +168,7 @@
     "name": "Tongue Climb",
     "stat": "tongue_climb",
     "kind": "unlock",
-    "message": "Tongue Climb. Stick to a wall with the climb button, hold it to hang and let go to jump. The climb-up button goes for a ceiling.",
+    "message": "Tongue Climb. Stick to a wall with the climb button, hold it to hang and let go to jump. The climb-up button goes for a ceiling: tap it while moving to swing along.",
     "controls": ["climb", "climb_up"],
     "dev": {
       "section": "climb",
@@ -275,6 +275,93 @@
     "dev": {
       "section": "climb",
       "type": "bool"
+    }
+  },
+  "climb_swing": {
+    "name": "Ceiling swing",
+    "stat": "climb_swing",
+    "kind": "unlock",
+    "dev": {
+      "section": "climb",
+      "type": "bool"
+    }
+  },
+  "climb_tap_time": {
+    "name": "Swing tap time",
+    "stat": "climb_tap_time",
+    "kind": "max",
+    "dev": {
+      "section": "climb",
+      "type": "float",
+      "min": 0.02,
+      "max": 1,
+      "step": 0.01,
+      "unit": "seconds"
+    }
+  },
+  "climb_swing_min_speed": {
+    "name": "Swing needs speed",
+    "stat": "climb_swing_min_speed",
+    "kind": "max",
+    "dev": {
+      "section": "climb",
+      "type": "float",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "px/s"
+    }
+  },
+  "climb_swing_speed": {
+    "name": "Swing speed",
+    "stat": "climb_swing_speed",
+    "kind": "max",
+    "dev": {
+      "section": "climb",
+      "type": "float",
+      "min": 0,
+      "max": 800,
+      "step": 10,
+      "unit": "px/s"
+    }
+  },
+  "climb_swing_release": {
+    "name": "Swing release angle",
+    "stat": "climb_swing_release",
+    "kind": "max",
+    "dev": {
+      "section": "climb",
+      "type": "float",
+      "min": 10,
+      "max": 85,
+      "step": 1,
+      "unit": "degrees"
+    }
+  },
+  "climb_swing_pump": {
+    "name": "Swing arrow push",
+    "stat": "climb_swing_pump",
+    "kind": "max",
+    "dev": {
+      "section": "climb",
+      "type": "float",
+      "min": 0,
+      "max": 1200,
+      "step": 20,
+      "unit": "px/s/s"
+    }
+  },
+  "climb_swing_launch": {
+    "name": "Swing least launch speed",
+    "stat": "climb_swing_launch",
+    "kind": "max",
+    "dev": {
+      "section": "climb",
+      "type": "float",
+      "min": 0,
+      "max": 800,
+      "step": 10,
+      "unit": "px/s"
     }
   },
   "imprint": {

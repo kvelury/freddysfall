@@ -20,6 +20,12 @@ const CLAMPS := {
 	"climb_hold": [0.05, null],
 	"climb_wiggle": [0.0, null],
 	"climb_zip_speed": [10.0, null],
+	"climb_tap_time": [0.02, null],
+	"climb_swing_min_speed": [0.0, null],
+	"climb_swing_speed": [0.0, null],
+	"climb_swing_release": [10.0, 85.0],
+	"climb_swing_pump": [0.0, null],
+	"climb_swing_launch": [0.0, null],
 }
 
 ## A stat's old names, tried when a save has no key of its own. The gun became
@@ -95,6 +101,24 @@ var climb_release_jump_full := true
 ## From a ceiling, whether he keeps the sideways speed he had when the tongue stuck
 ## and has it again when he lets go, so tapping climb up swings him along.
 var climb_ceiling_carry := true
+## The ceiling swing (`SwingSim`). With it on, a tap of climb up (the key let go
+## before the tongue sticks, or held for less than `climb_tap_time` when it does)
+## swings him along the ceiling if he is moving, instead of pulling him up. Holding
+## the key reels him in to the hang. Off, a tap pulls him up and lets go, as before.
+var climb_swing := true
+## Seconds from the press that still make a tap.
+var climb_tap_time := 0.15
+## The sideways speed (px/s) below which, with no arrow held, a tap is not a swing.
+var climb_swing_min_speed := 30.0
+## The least speed along the arc a swing starts at (px/s).
+var climb_swing_speed := 260.0
+## Degrees from straight down at which the swing lets go and flies.
+var climb_swing_release := 50.0
+## Px/s^2 the arrows add along the swing.
+var climb_swing_pump := 300.0
+## The least speed (px/s) the swing lets him go at, however long the rope or slow
+## the tap. The swing is held to the speed that still reaches the release angle at this.
+var climb_swing_launch := 170.0
 ## Whether the player has found Imprint. Until they do, the cursor is just a cursor.
 var imprint_unlocked := false
 ## Imprint platform width in cells.

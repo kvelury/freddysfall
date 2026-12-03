@@ -58,6 +58,10 @@ const LASH_BUFFER := 0.12
 ## seconds (6 ticks).
 const UP_GRACE := 0.1
 
+## Seconds of slack when a key's age is compared with `climb_tap_time`, so a tap of
+## exactly nine ticks is not decided by float rounding.
+const TAP_SLACK := 0.001
+
 ## The parts of a lash. OUT is the creep and the snap; STICK holds the tip on
 ## what it hit; BACK is the return; CLIMB holds the tip while Freddy hangs from it.
 enum Phase { OUT, STICK, BACK, CLIMB }
@@ -270,6 +274,12 @@ func _physics_process(delta: float) -> void:
 		# Look-up came a moment after the lash: it goes up after all.
 		_log("%s turned up, look-up %d ticks after the press" % [_noun(_press_action), roundi(_sent_for * 60.0) + 1])
 		_send(true, _climb, _press_action)
+	if pressed and action == _press_action and active and phase == Phase.CLIMB and _player.swinging() and not _player.reeling():
+		# The key pressed again on a swing: hold on, and reel in to the hang. The
+		# press is used up, so it does not lash again afterwards.
+		_player.reel_swing()
+		pressed = false
+		drop_buffer()
 	if not active:
 		cooldown_left = maxf(cooldown_left - delta, 0.0)
 	else:
@@ -348,6 +358,16 @@ func _draw() -> void:
 	if not active:
 		return
 	var body := _player.get_node("Visual") as PlayerBody
+	if phase == Phase.CLIMB and up and _player.swinging():
+		# On a swing the tongue is a slanted line of whole pixels, mouth to anchor.
+		var mouth := body.tongue_rect_up(0.0)
+		var from := Vector2(floorf(mouth.position.x), floorf(mouth.end.y - 1.0))
+		var to := Vector2(floorf(_stuck_tip.x), floorf(_stuck_tip.y))
+		for pixel in PlayerBody.line_pixels(from, to):
+			draw_rect(pixel, PINK)
+		if GameState.abilities.tongue_pad:
+			draw_rect(Rect2(to + Vector2(-1.0, 0.0), Vector2(3.0, 2.0)), PINK)
+		return
 	# The wiggle shifts the picture; the tip stays where it stuck.
 	var shown := drawn_length() if up else drawn_length() - float(direction) * body.shake.x
 	draw_rect(body.tongue_rect_up(shown) if up else body.tongue_rect(shown), PINK)
@@ -441,7 +461,20 @@ func _try_climb(at := tip()) -> bool:
 	var hold := INF if until_release else abilities.climb_hold
 	var wiggle := 0.0 if until_release else abilities.climb_wiggle
 	var relock := abilities.climb_land_to_restick and not until_release
-	if not _player.begin_climb(at, dir, hold, wiggle, abilities.climb_zip_speed, relock, abilities.climb_ceiling_carry):
+	if up and _swings_now(abilities):
+		var sw := SwingSim.Swing.new()
+		sw.boost = abilities.climb_swing_speed
+		sw.release = deg_to_rad(abilities.climb_swing_release)
+		sw.pump = abilities.climb_swing_pump
+		sw.launch = abilities.climb_swing_launch
+		sw.hold = hold
+		sw.zip_speed = abilities.climb_zip_speed
+		sw.relock = relock
+		sw.undecided = _held_now()
+		if not _player.begin_swing(at, sw, _player.move_input()):
+			return false
+		_log("Ceiling swing")
+	elif not _player.begin_climb(at, dir, hold, wiggle, abilities.climb_zip_speed, relock, abilities.climb_ceiling_carry):
 		return false
 	_hang_until_release = until_release
 	phase = Phase.CLIMB
@@ -450,6 +483,18 @@ func _try_climb(at := tip()) -> bool:
 	_stuck_face = _find_face(at)
 	_stuck_breakable = _struck_wall
 	return true
+
+
+## Whether a ceiling climb that has just stuck is a swing and not a pull: the
+## swing is on, he is moving (or an arrow is held), and the key was tapped, which
+## is let go before the tongue stuck or pressed for less than `climb_tap_time`. A
+## key held for longer is the ordinary hang.
+func _swings_now(abilities: Abilities) -> bool:
+	if not abilities.climb_swing:
+		return false
+	if not SwingSim.moving(_player.velocity.x, _player.move_input(), abilities.climb_swing_min_speed):
+		return false
+	return not _held_now() or _sent_for < abilities.climb_tap_time - TAP_SLACK
 
 
 ## The tongue has let go of a wall whose breaking hit it was holding back: the
@@ -480,11 +525,17 @@ func _move(delta: float) -> void:
 				extension = maxf(0.0, _player.global_position.y - _stuck_tip.y - FRONT)
 			else:
 				extension = maxf(0.0, float(direction) * (_stuck_tip.x - _player.global_position.x) - FRONT)
-			if not _player.climbing() and _player.jumped_off_climb():
+			if not _player.climbing() and (_player.jumped_off_climb() or _player.left_swing()):
 				# A jump off the hang pulls the tongue in at once, so the next
 				# lash is only the cooldown away.
 				end()
 				return
+			var over := _sent_for >= abilities.climb_tap_time - TAP_SLACK
+			if _player.swinging() and not _player.reeling() and _held_now() and over:
+				# Still held after the tap time: the swing is a hold, so he is reeled in.
+				_player.reel_swing()
+			# Down and inside the tap time, a short rope waits at the release angle.
+			_player.decide_swing(_held_now() and not over)
 			var in_control := _lash_allowed()
 			if not in_control:
 				_release_drops = true
