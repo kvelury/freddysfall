@@ -195,6 +195,13 @@ func reel_swing() -> void:
 		SwingSim.reel_in(_swing)
 
 
+## Says whether a tap or a hold is still undecided on this swing (the key is down
+## and the tap time is not up), so a short rope waits at the release angle.
+func decide_swing(undecided: bool) -> void:
+	if _swing != null:
+		_swing.undecided = undecided
+
+
 ## The arrows as the body reads them: -1, 0 or 1.
 func move_input() -> float:
 	return scripted_x if scripted else signf(Input.get_axis("move_left", "move_right"))

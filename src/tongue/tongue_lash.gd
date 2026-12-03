@@ -470,6 +470,7 @@ func _try_climb(at := tip()) -> bool:
 		sw.hold = hold
 		sw.zip_speed = abilities.climb_zip_speed
 		sw.relock = relock
+		sw.undecided = _held_now()
 		if not _player.begin_swing(at, sw, _player.move_input()):
 			return false
 		_log("Ceiling swing")
@@ -529,9 +530,12 @@ func _move(delta: float) -> void:
 				# lash is only the cooldown away.
 				end()
 				return
-			if _player.swinging() and not _player.reeling() and _held_now() and _sent_for >= abilities.climb_tap_time - TAP_SLACK:
+			var over := _sent_for >= abilities.climb_tap_time - TAP_SLACK
+			if _player.swinging() and not _player.reeling() and _held_now() and over:
 				# Still held after the tap time: the swing is a hold, so he is reeled in.
 				_player.reel_swing()
+			# Down and inside the tap time, a short rope waits at the release angle.
+			_player.decide_swing(_held_now() and not over)
 			var in_control := _lash_allowed()
 			if not in_control:
 				_release_drops = true

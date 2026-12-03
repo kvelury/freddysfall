@@ -111,6 +111,52 @@ func _pure_cases() -> bool:
 	var hw: MovementSim.State = floor_wall["s"]
 	ok = check(floor_wall["result"] == SwingSim.Result.BLOCKED and hw.position.x <= 185.01, "a wall still stops it without going through") and ok
 
+	# A short rope reaches the release angle before the tap time is up. With the key
+	# still down (`undecided`) he waits there on the tongue; let go, he launches as he
+	# would have, held on, he is reeled in to the hang, and a jump is still a swing-jump.
+	var plain := _run_swing(90.0, open, 400, -1, 12.0)
+	var plain_s: MovementSim.State = plain["s"]
+	var wait := _begin(90.0, 1, 12.0)
+	var ws: MovementSim.State = wait[0]
+	var wsw: SwingSim.Swing = wait[1]
+	wsw.undecided = true
+	var wr := SwingSim.Result.GOING
+	for i in 60:
+		wr = SwingSim.step(_cfg(), ws, wsw, open, 0.0, false, DT)
+		if wsw.waiting:
+			break
+	var parked := ws.position
+	for i in 20:
+		wr = SwingSim.step(_cfg(), ws, wsw, open, 0.0, false, DT)
+	ok = check(wsw.waiting and wr == SwingSim.Result.GOING and ws.position == parked and ws.climb == MovementSim.CLIMB_HOLD, "a short rope waits at the release angle while undecided (%s)" % ws.position) and ok
+	wsw.undecided = false
+	wr = SwingSim.step(_cfg(), ws, wsw, open, 0.0, false, DT)
+	ok = check(wr == SwingSim.Result.LAUNCHED and ws.velocity.is_equal_approx(plain_s.velocity) and ws.spare_jump, "let go in time, he launches with the speed he would have had (%s against %s)" % [ws.velocity, plain_s.velocity]) and ok
+	var waiter := _begin(90.0, 1, 12.0)
+	var wait_s: MovementSim.State = waiter[0]
+	var wait_sw: SwingSim.Swing = waiter[1]
+	wait_sw.undecided = true
+	for i in 60:
+		SwingSim.step(_cfg(), wait_s, wait_sw, open, 0.0, false, DT)
+		if wait_sw.waiting:
+			break
+	SwingSim.reel_in(wait_sw)
+	var wait_arrived := false
+	for i in 60:
+		if SwingSim.step(_cfg(), wait_s, wait_sw, open, 0.0, false, DT) == SwingSim.Result.ARRIVED:
+			wait_arrived = true
+			break
+	ok = check(wait_arrived and wait_s.position.is_equal_approx(ANCHOR + Vector2(0.0, SwingSim.HANG_DEPTH)), "held on, he is reeled in to the hang from the wait (%s)" % wait_s.position) and ok
+	var jumper := _begin(90.0, 1, 12.0)
+	var jump_s: MovementSim.State = jumper[0]
+	var jump_sw: SwingSim.Swing = jumper[1]
+	jump_sw.undecided = true
+	for i in 60:
+		SwingSim.step(_cfg(), jump_s, jump_sw, open, 0.0, false, DT)
+		if jump_sw.waiting:
+			break
+	ok = check(SwingSim.step(_cfg(), jump_s, jump_sw, open, 0.0, true, DT) == SwingSim.Result.JUMPED and jump_s.velocity.x > 100.0, "a jump during the wait is a swing-jump") and ok
+
 	# A swing from the ground never goes into the floor.
 	var made_floor := _begin(90.0)
 	var floor_s: MovementSim.State = made_floor[0]
@@ -220,6 +266,35 @@ func _scene_cases() -> bool:
 	tongue.scripted_held = false
 	await until(func() -> bool: return not tongue.active, 30)
 
+	# Close under the ceiling the rope is short and the release angle comes before the
+	# tap time is up: a hold still hangs him, and a key let go in time still launches.
+	_put(world, Vector2i(4, 12))
+	player.scripted_x = 1.0
+	await ticks(2)
+	tongue.scripted_held = true
+	tongue.scripted_climb_up = true
+	var flung := false
+	for i in 60:
+		await physics_frame
+		flung = flung or player.left_swing()
+		if player.hanging():
+			break
+	ok = check(player.hanging() and not flung, "a hold right under the ceiling hangs him, he is not flung (hanging %s, flung %s)" % [player.hanging(), flung]) and ok
+	tongue.scripted_held = false
+	tongue.clear()
+	_put(world, Vector2i(4, 12))
+	player.scripted_x = 1.0
+	await ticks(2)
+	tongue.scripted_held = true
+	tongue.scripted_climb_up = true
+	await until(func() -> bool: return player.swinging(), 40)
+	await ticks(3)
+	tongue.scripted_held = false
+	var flew := await until(func() -> bool: return player.left_swing(), 40) >= 0
+	ok = check(flew and not player.hanging() and player.velocity.x > 0.0, "and a key let go inside the tap time there still launches him (vx %.0f)" % player.velocity.x) and ok
+	player.scripted_x = 0.0
+	tongue.clear()
+
 	# A press again on the swing reels it in.
 	ok = await _repress_case(world, player, tongue) and ok
 
@@ -319,18 +394,19 @@ func _tap(world: Node, player: Player, tongue: Node, running: bool) -> Dictionar
 
 
 ## A climb up held while running, then held on.
-func _hold(world: Node, player: Player, tongue: Node) -> Dictionary:
-	_put(world, Vector2i(4, 16))
+func _hold(world: Node, player: Player, tongue: Node, row := 16) -> Dictionary:
+	_put(world, Vector2i(4, row))
 	await ticks(3)
 	player.scripted_x = 1.0
 	await ticks(3)
 	tongue.scripted_held = true
 	tongue.scripted_climb_up = true
-	var saw := {"swung": false, "hung": false}
+	var saw := {"swung": false, "hung": false, "left": false}
 	for i in 90:
 		await physics_frame
 		saw["swung"] = saw["swung"] or player.swinging()
 		saw["hung"] = saw["hung"] or player.hanging()
+		saw["left"] = saw["left"] or player.left_swing()
 		if player.hanging():
 			break
 	player.scripted_x = 0.0

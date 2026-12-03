@@ -45,6 +45,13 @@ class Swing extends RefCounted:
 	var pump := 300.0
 	## Being pulled in to the ordinary hang from here.
 	var reeling := false
+	## The key that made the swing is still down inside the tap time, so a tap or a
+	## hold is not yet decided: reaching the release angle waits there (`waiting`)
+	## until it is, and then launches (let go) or is reeled in (held).
+	var undecided := false
+	var waiting := false
+	## The speed he is let go at when the wait ends.
+	var launch_velocity := Vector2.ZERO
 	## What the hang after a reel-in is started with (`MovementSim.start_climb`).
 	var hold := 0.0
 	var zip_speed := 400.0
@@ -80,6 +87,7 @@ static func start(s: MovementSim.State, sw: Swing, input_x: float, gravity: floa
 	var radial := r.normalized() if r.length() > 0.001 else Vector2(0.0, 1.0)
 	var tangent := Vector2(radial.y, -radial.x) * sw.dir
 	sw.reeling = false
+	sw.waiting = false
 	s.velocity = tangent * speed
 	s.climb = MovementSim.CLIMB_HOLD
 	s.climb_dir = Vector2(0.0, -1.0)
@@ -163,8 +171,17 @@ static func step(
 	var result: int
 	if sw.reeling:
 		result = _reel_tick(s, sw, solid, delta)
+	elif sw.waiting:
+		# At the release angle until a tap or a hold is decided. A jump press still
+		# works (it is above), and keeps the sideways speed he will launch at.
+		s.velocity = sw.launch_velocity
+		result = Result.GOING if sw.undecided else Result.LAUNCHED
 	else:
 		result = _swing_tick(cfg, s, sw, solid, input_x, delta)
+		if result == Result.LAUNCHED and sw.undecided:
+			sw.waiting = true
+			sw.launch_velocity = s.velocity
+			result = Result.GOING
 	s.climb_swept = Rect2(start - MovementSim.HALF, MovementSim.HALF * 2.0).merge(Rect2(s.position - MovementSim.HALF, MovementSim.HALF * 2.0))
 	if has_movers and MovementSim._touches_hazard_body(s.position, movers, tick + 1):
 		s.crushed = true
