@@ -121,6 +121,33 @@ func tongue_rect_up(extension: float) -> Rect2:
 	return Rect2(position + Vector2(float(column), -reach), Vector2(1.0, reach + float(mouth.y) + 1.0))
 
 
+## The whole pixels of a slanted line from the pixel `from` to the pixel `to`,
+## ends included, one 1 x 1 rect each (a Bresenham walk): the tongue on a swing.
+static func line_pixels(from: Vector2, to: Vector2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var x := int(from.x)
+	var y := int(from.y)
+	var end_x := int(to.x)
+	var end_y := int(to.y)
+	var dx := absi(end_x - x)
+	var dy := -absi(end_y - y)
+	var step_x := 1 if x < end_x else -1
+	var step_y := 1 if y < end_y else -1
+	var error := dx + dy
+	while true:
+		out.append(Rect2(Vector2(x, y), Vector2.ONE))
+		if x == end_x and y == end_y:
+			break
+		var twice := 2 * error
+		if twice >= dy:
+			error += dy
+			x += step_x
+		if twice <= dx:
+			error += dx
+			y += step_y
+	return out
+
+
 ## The pad at the tongue's tip while it is stuck (`Abilities.tongue_pad`): two
 ## pixels wide and three tall, centred on the mouth row, at the tip's end.
 func pad_rect(extension: float) -> Rect2:
