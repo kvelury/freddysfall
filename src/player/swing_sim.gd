@@ -73,14 +73,13 @@ static func floor_speed(sw: Swing, theta: float, gravity: float) -> float:
 
 ## Starts `sw` (its numbers and `anchor` set) for the body in `s`: the rope is as
 ## long as the tongue is now, and the swing's speed is what he was moving at
-## (`boost` is the least, and the floor too), along the arc. `gravity` is the
-## config's, for the floor.
+## (`boost` is the least, and the floor too), along the arc. The way is the arrow
+## held, if any (it is the way he faces, which is locked on the swing), else the way
+## he was moving. `gravity` is the config's, for the floor.
 static func start(s: MovementSim.State, sw: Swing, input_x: float, gravity: float) -> void:
 	var r := s.position - sw.anchor
 	sw.length = maxf(r.length(), MIN_ROPE)
-	var way := signf(s.velocity.x)
-	if way == 0.0:
-		way = signf(input_x)
+	var way := signf(input_x) if absf(input_x) > 0.01 else signf(s.velocity.x)
 	sw.dir = way if way != 0.0 else 1.0
 	var speed := maxf(absf(s.velocity.x), sw.boost)
 	speed = maxf(speed, floor_speed(sw, atan2(r.x, r.y), gravity))
@@ -155,7 +154,12 @@ static func step(
 			# A platform pushed the body off the swing.
 			let_go(s)
 			return Result.CRUSHED if s.crushed else Result.BLOCKED
+	# A press just before the tongue stuck still counts, as on the ordinary climb.
 	if jump_pressed:
+		s.buffer = cfg.jump_buffer
+	else:
+		s.buffer = maxf(0.0, s.buffer - delta)
+	if s.buffer > 0.0:
 		# A swing-jump: a full ground jump on the speed he has.
 		let_go(s)
 		s.spare_jump = false

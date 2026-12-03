@@ -181,6 +181,30 @@ func _pure_cases() -> bool:
 	var into_s: MovementSim.State = into["s"]
 	ok = check(into["result"] == SwingSim.Result.BLOCKED and into_s.velocity.x <= 0.01, "and loses the speed it ran into (%d, vx %.1f)" % [into["result"], into_s.velocity.x]) and ok
 
+	# The way: a held arrow decides it (it is the way he faces); with none, his speed does.
+	var drifting := _begin(10.0)
+	var drift_s: MovementSim.State = drifting[0]
+	var drift_sw: SwingSim.Swing = drifting[1]
+	SwingSim.start(drift_s, drift_sw, -1.0, _cfg().gravity)
+	ok = check(drift_sw.dir == -1.0 and drift_s.velocity.x < -250.0, "a held arrow decides the way, over a small drift the other way (dir %.0f, vx %.0f)" % [drift_sw.dir, drift_s.velocity.x]) and ok
+	var running := _begin(90.0)
+	var run_s: MovementSim.State = running[0]
+	var run_sw: SwingSim.Swing = running[1]
+	SwingSim.start(run_s, run_sw, -1.0, _cfg().gravity)
+	ok = check(run_sw.dir == -1.0 and run_s.velocity.x < 0.0, "and over a run the other way, too (dir %.0f)" % run_sw.dir) and ok
+	var still := _begin(-120.0)
+	ok = check((still[1] as SwingSim.Swing).dir == -1.0, "with no arrow held the way he was moving decides it") and ok
+
+	# A jump pressed just before the tongue stuck is kept in the buffer and still jumps.
+	var buffered := _begin(90.0)
+	var buf_s: MovementSim.State = buffered[0]
+	buf_s.buffer = _cfg().jump_buffer
+	ok = check(SwingSim.step(_cfg(), buf_s, buffered[1], rects, 0.0, false, DT) == SwingSim.Result.JUMPED, "a jump buffered before the stick is the swing-jump") and ok
+	var stale := _begin(90.0)
+	var stale_s: MovementSim.State = stale[0]
+	stale_s.buffer = 0.0
+	ok = check(SwingSim.step(_cfg(), stale_s, stale[1], rects, 0.0, false, DT) == SwingSim.Result.GOING, "and with no press buffered it keeps swinging") and ok
+
 	# Jump: a full ground jump on the swing's speed, the air jump kept.
 	var jumped := _run_swing(90.0, rects, 240, 8)
 	var js: MovementSim.State = jumped["s"]
@@ -297,6 +321,7 @@ func _scene_cases() -> bool:
 
 	# A press again on the swing reels it in.
 	ok = await _repress_case(world, player, tongue) and ok
+	ok = await _quick_repress_case(world, player, tongue) and ok
 
 	# A jump on the swing.
 	_put(world, Vector2i(4, 16))
@@ -411,6 +436,36 @@ func _hold(world: Node, player: Player, tongue: Node, row := 16) -> Dictionary:
 			break
 	player.scripted_x = 0.0
 	return saw
+
+
+## A quick second tap on a swing (down for one tick, then up): he is reeled in, and
+## with Hang while held the hang lasts only while the key is down, so he is bumped off
+## by the release jump, as any tap to a hang is.
+func _quick_repress_case(world: Node, player: Player, tongue: Node) -> bool:
+	_put(world, Vector2i(4, 16))
+	await ticks(3)
+	player.scripted_x = 1.0
+	await ticks(3)
+	tongue.scripted_held = false
+	tongue.scripted_climb_up = true
+	var swung := await until(func() -> bool: return player.swinging(), 40) >= 0
+	tongue.scripted_held = true
+	tongue.scripted_climb_up = true
+	await physics_frame
+	var reeling := player.reeling()
+	tongue.scripted_held = false
+	var bumped := false
+	for i in 90:
+		await physics_frame
+		if player.jumped_off_climb():
+			bumped = true
+			break
+	player.scripted_x = 0.0
+	var ok := check(swung and reeling and bumped, "a quick second tap reels him in and the release jump bumps him off (%s, %s, %s)" % [swung, reeling, bumped])
+	tongue.scripted_held = false
+	await until(func() -> bool: return not tongue.active, 60)
+	tongue.clear()
+	return ok
 
 
 ## Tapped (the key let go), then pressed again on the swing: he is reeled in.

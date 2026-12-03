@@ -61,7 +61,7 @@ var _visual: PlayerBody
 ## The ceiling swing he is on (`SwingSim`), or null. While it is not null `_state`
 ## says he is hanging from the ceiling, so everything that asks `climbing()` holds.
 var _swing: SwingSim.Swing = null
-## Whether he let go of a swing this tick (a launch, a stall, a wall or a jump).
+## Whether he let go of a swing this tick (a launch, a wall or a jump).
 var _left_swing := false
 
 
@@ -341,7 +341,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## One tick of a swing (`SwingSim.step`). Anything but still swinging ends it:
-## he lets go with the speed he has (a launch, a stall, a wall, a swing-jump), or,
+## he lets go with the speed he has (a launch, a wall, a swing-jump), or,
 ## reeled in under the tongue, goes on to the ordinary hang.
 func _swing_tick(input_x: float, jump_pressed: bool, delta: float, movers: Movers, tick: int) -> void:
 	var rects: Array = solids
