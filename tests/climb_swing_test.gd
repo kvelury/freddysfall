@@ -81,7 +81,7 @@ func _pure_cases() -> bool:
 	var bs: MovementSim.State = launched["s"]
 	ok = check(launched["result"] == SwingSim.Result.LAUNCHED, "launched at the release angle (%d, %d ticks)" % [launched["result"], launched["ticks"]]) and ok
 	ok = check(bs.position.x > ANCHOR.x + 30.0 and bs.velocity.x > 50.0 and bs.velocity.y < -50.0, "forward and up: x %.1f, v %s" % [bs.position.x, bs.velocity]) and ok
-	ok = check(bs.climb == MovementSim.CLIMB_NONE and bs.spare_jump and bs.air_left == 1 and bs.released, "let go like a ceiling drop: a spare jump and the air jump") and ok
+	ok = check(bs.climb == MovementSim.CLIMB_NONE and not bs.spare_jump and bs.air_left == 1 and bs.released, "the launch counts as his jump: no spare jump, the air jump kept") and ok
 
 	# The floor: a swing reaches the release angle, so a tap always launches, at least
 	# `launch` fast, on any rope and from any speed.
@@ -131,7 +131,7 @@ func _pure_cases() -> bool:
 	ok = check(wsw.waiting and wr == SwingSim.Result.GOING and ws.position == parked and ws.climb == MovementSim.CLIMB_HOLD, "a short rope waits at the release angle while undecided (%s)" % ws.position) and ok
 	wsw.undecided = false
 	wr = SwingSim.step(_cfg(), ws, wsw, open, 0.0, false, DT)
-	ok = check(wr == SwingSim.Result.LAUNCHED and ws.velocity.is_equal_approx(plain_s.velocity) and ws.spare_jump, "let go in time, he launches with the speed he would have had (%s against %s)" % [ws.velocity, plain_s.velocity]) and ok
+	ok = check(wr == SwingSim.Result.LAUNCHED and ws.velocity.is_equal_approx(plain_s.velocity) and not ws.spare_jump, "let go in time, he launches with the speed he would have had (%s against %s)" % [ws.velocity, plain_s.velocity]) and ok
 	var waiter := _begin(90.0, 1, 12.0)
 	var wait_s: MovementSim.State = waiter[0]
 	var wait_sw: SwingSim.Swing = waiter[1]
@@ -242,7 +242,7 @@ func _scene_cases() -> bool:
 	ok = check(saw["swung"] and not saw["hung"], "a tap while running swings him and does not hang him") and ok
 	ok = check(saw["left"] and not player.climbing() and player.velocity.x > 0.0, "and lets go of the swing forward (vx %.0f)" % player.velocity.x) and ok
 	ok = check(not tongue.active or tongue.cooldown_left >= 0.0, "the tongue is in") and ok
-	ok = check(player._state.spare_jump and player._state.air_left == 1, "with a spare jump and the air jump") and ok
+	ok = check(not player._state.spare_jump and player._state.air_left == 1, "with no spare jump (the swing off was his jump) and the air jump") and ok
 
 	# Standing still, a tap is today's tap: pulled up and dropped.
 	saw = await _tap(world, player, tongue, false)

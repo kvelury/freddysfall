@@ -189,6 +189,9 @@ static func step(
 		return Result.CRUSHED
 	if result != Result.GOING and result != Result.ARRIVED:
 		let_go(s)
+		if result == Result.LAUNCHED:
+			# The swing off is itself the jump: only the air jumps are left, no spare one.
+			s.spare_jump = false
 	return result
 
 
