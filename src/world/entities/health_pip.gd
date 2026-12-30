@@ -1,10 +1,11 @@
 class_name HealthPip
 extends Node2D
 
-## A health pip lying in a room. Touch it and GameState.health goes up by one:
-## a death spends a pip and puts the player back on the last safe floor instead
-## of at their save room. Taking it is kept in the flags, so the room builds
-## without it from then on, even once the pip is spent.
+## A health pip lying in a room. Touch it and the frame gains a heart, filled:
+## GameState.health goes up by Progression.HP_PER_HEART. A death costs half a
+## heart, and with any health left puts the player back on the last safe floor
+## instead of at their save room. Taking it is kept in the flags, so the room
+## builds without it from then on, even once the heart is emptied.
 
 var def: EntityDef
 var _age := 0.0

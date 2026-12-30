@@ -99,6 +99,23 @@ func _run() -> void:
 	await _settle(hud)
 	check(state.health == 6 and hud.heart_look(3)[0] == "hud_heart", "a whole-heart hit empties the half")
 
+	# A second loss inside one blink blinks from the half, not from full.
+	state.health = 8
+	hud.sync()
+	state.spend_health()
+	await process_frame
+	state.spend_health()
+	await process_frame
+	check(hud.shown_health == 6 and hud._effects["p3"]["was"] == 1, "a second loss blinks the latest step")
+	hud._effects["p3"]["left"] = hud.BLINK_STEP * 1.5
+	check(hud.heart_look(3)[0] == "hud_heart_half", "on the blink it shows the half")
+	hud._effects["p3"]["left"] = hud.BLINK_STEP * 0.5
+	check(hud.heart_look(3)[0] == "hud_heart", "and off it shows empty")
+	await _settle(hud)
+	state.health = 6
+	state.health_changed.emit()
+	await _settle(hud)
+
 	# Dying in a save room puts the player back there without a refill.
 	state.health = 1
 	state.health_changed.emit()
